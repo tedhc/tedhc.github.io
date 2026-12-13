@@ -315,24 +315,46 @@
     var openD = sheet && sheet.kind === 'doc' ? doc(sheet.id) : null;
     var empty = msgs.length === 0;
 
+    var more = h(S.Popover, { align: 'end', trigger: h(S.Button, { icon: 'more', 'aria-label': 'More' }),
+      items: [
+        { label: 'Why this site is an agent', icon: 'info', onClick: function () { setSheet({ kind: 'why' }); } },
+        { label: 'Email Theodore', icon: 'send', onClick: function () { location.href = 'mailto:' + EMAIL; } },
+        { label: 'Start over', icon: 'trash', onClick: reset }
+      ] });
+
+    /* What the agent is doing right now, for the title bar */
+    var status = { state: 'idle', text: 'Idle · ' + DOCS.length + ' notes' };
+    var lastAgent = null;
+    for (var k = msgs.length - 1; k >= 0; k--) { if (msgs[k].role === 'agent') { lastAgent = msgs[k]; break; } }
+    if (lastAgent && lastAgent.kind === 'miss') status = { state: 'done', text: 'No matching note' };
+    else if (lastAgent) {
+      if (lastAgent.revealed < lastAgent.steps.length) {
+        var step = lastAgent.steps[lastAgent.revealed];
+        status = { state: 'working', text: step.verb === 'Read' ? 'Reading ' + step.text + '…' : step.verb === 'Matched' ? 'Matching your question…' : 'Writing the reply…' };
+      } else {
+        var n = intent(lastAgent.intent).sources.length;
+        status = { state: 'done', text: 'Replied · read ' + n + (n === 1 ? ' note' : ' notes') };
+      }
+    }
+
     var composer = h('div', { className: 'composer-card' },
       h(S.Composer, { value: text, onChange: setText, onSend: function (t) { ask(t); setText(''); },
         placeholder: 'Ask about Theodore’s research…', label: 'Your question', sendLabel: 'Send' }));
 
     return h('div', { className: cx('app smt-page', empty ? 'is-empty' : 'is-chat') },
-      h('header', { className: 'top' },
-        h('div', { className: 'top-side' },
-          empty ? null : h(S.Button, { icon: 'add', 'aria-label': 'New conversation', onClick: reset })),
-        empty ? h('span', { className: 'top-title' }, 'Theodore Cheng') : h('div', { className: 'top-id' },
-          h(Avatar, { className: 'top-avatar' }),
-          h('span', { className: 'top-name' }, 'Theodore Cheng')),
-        h('div', { className: 'top-side top-right' },
-          h(S.Popover, { align: 'end', trigger: h(S.Button, { icon: 'more', 'aria-label': 'More' }),
-            items: [
-              { label: 'Why this site is an agent', icon: 'info', onClick: function () { setSheet({ kind: 'why' }); } },
-              { label: 'Email Theodore', icon: 'send', onClick: function () { location.href = 'mailto:' + EMAIL; } },
-              { label: 'Start over', icon: 'trash', onClick: reset }
-            ] }))),
+      empty
+        ? h('div', { className: 'float-actions' },
+            h('a', { className: 'smt-btn', href: 'mailto:' + EMAIL }, 'Email'),
+            more)
+        : h('header', { className: 'top' },
+            h('div', { className: 'top-side' }, h(S.Button, { icon: 'add', 'aria-label': 'New conversation', onClick: reset })),
+            h('div', { className: 'top-id' },
+              h(Avatar, { className: 'top-avatar' }),
+              h('div', { className: 'top-text' },
+                h('span', { className: 'top-name' }, 'Theodore Cheng'),
+                h('span', { className: 'top-status', role: 'status' },
+                  h('i', { className: 'status-light is-' + status.state, 'aria-hidden': 'true' }), status.text))),
+            h('div', { className: 'top-side top-right' }, more)),
 
       empty
         ? h('main', { className: 'home' },
