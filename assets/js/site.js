@@ -124,6 +124,25 @@
   /* Big Bang keywords on the welcome screen. */
   var KEYWORDS = ['human–AI interaction', 'interface architecture', 'oversight', 'joint cognitive systems', 'Cognitive Work Analysis', 'CoCounsel', 'EU AI Act', 'Waterloo', 'Leica'];
 
+  /* Typed messages get cheerful nonsense: there is no model here to read them. Seeded by the text, so the same words give the same nonsense. */
+  var SYL = ['bla', 'zorp', 'fiz', 'quan', 'mel', 'tro', 'snick', 'wib', 'glo', 'ploo', 'vek', 'dar', 'nim', 'zu', 'kra', 'po', 'lix', 'shmo', 'tep', 'wonk', 'bri', 'ga', 'flum', 'ox'];
+  function gibberish(text) {
+    var seed = 7; for (var i = 0; i < text.length; i++) seed = (seed * 31 + text.charCodeAt(i)) % 2147483647;
+    function rnd(n) { seed = (seed * 48271) % 2147483647; return seed % n; }
+    function word() { var w = ''; for (var k = 0, m = 1 + rnd(3); k < m; k++) w += SYL[rnd(SYL.length)]; return w; }
+    var longest = (text.match(/[A-Za-z]{4,}/g) || []).sort(function (a, b) { return b.length - a.length; })[0];
+    var echo = longest ? longest.toLowerCase().split('').sort(function () { return rnd(3) - 1; }).join('') : null;
+    var out = [];
+    for (var sIdx = 0; sIdx < 2; sIdx++) {
+      var ws = [];
+      for (var j = 0, n = 5 + rnd(5); j < n; j++) ws.push(word());
+      if (sIdx === 0 && echo) ws.splice(1 + rnd(ws.length - 1), 0, '“' + echo + '”');
+      var sentence = ws.join(' ');
+      out.push(sentence.charAt(0).toUpperCase() + sentence.slice(1) + (sIdx === 0 ? ', ' + word() + '?' : ['!', '.', '…'][rnd(3)]));
+    }
+    return out.join(' ');
+  }
+
   var seq = 1;
   function cx() { return Array.prototype.filter.call(arguments, Boolean).join(' '); }
 
@@ -227,6 +246,14 @@
 
   function AgentTurn(p) {
     var m = p.msg, body;
+    if (m.kind === 'gib') {
+      body = m.ready ? [
+        h('p', { key: 'g', className: 'gib' }, m.text),
+        h('p', { key: 'n' }, 'That was gibberish, on purpose. There’s no AI behind this box, so I can’t read what you type. I can only pick from answers Theodore wrote. Try one of these:'),
+        h(Choices, { key: 'c', label: 'Questions I can answer', items: INTENTS.slice(0, 6), onPick: function (it) { p.onAsk(it.ask, it.id); } })
+      ] : [h('span', { key: 't', className: 'typing', role: 'img', 'aria-label': 'Typing' }, h('i'), h('i'), h('i'))];
+      return h('div', { className: 'turn turn-agent' }, h(Avatar, { className: 'turn-avatar' }), h('div', { className: 'turn-body' }, body));
+    }
     if (m.kind === 'miss') {
       body = [
         h('p', { key: 'a' }, 'I can only answer from the notes Theodore gave me, and none of them cover “' + m.question + '”. Here’s what I can answer:'),
@@ -296,6 +323,13 @@
 
     function patch(id, p) { setMsgs(function (l) { return l.map(function (m) { return m.id === id ? Object.assign({}, m, p) : m; }); }); }
     function cite(id) { setCited(function (c) { return c.indexOf(id) >= 0 ? c : c.concat([id]); }); }
+    function babble(question) {
+      var q = (question || '').trim(); if (!q) return;
+      var gid = seq + 1;
+      setCited([]);
+      setMsgs(function (l) { return l.concat([{ id: seq++, role: 'user', text: q, time: now() }, { id: seq++, role: 'agent', kind: 'gib', text: gibberish(q), ready: REDUCED, time: now() }]); });
+      if (!REDUCED) setTimeout(function () { patch(gid, { ready: true }); }, 1300);
+    }
     function ask(question, forced) {
       var q = (question || '').trim(); if (!q) return;
       var it = forced ? intent(forced) : route(q), t = now();
@@ -326,7 +360,8 @@
     var status = { state: 'idle', text: 'Idle · ' + DOCS.length + ' notes' };
     var lastAgent = null;
     for (var k = msgs.length - 1; k >= 0; k--) { if (msgs[k].role === 'agent') { lastAgent = msgs[k]; break; } }
-    if (lastAgent && lastAgent.kind === 'miss') status = { state: 'done', text: 'No matching note' };
+    if (lastAgent && lastAgent.kind === 'gib') status = lastAgent.ready ? { state: 'done', text: 'Replied in gibberish · not an AI' } : { state: 'working', text: 'Making something up…' };
+    else if (lastAgent && lastAgent.kind === 'miss') status = { state: 'done', text: 'No matching note' };
     else if (lastAgent) {
       if (lastAgent.revealed < lastAgent.steps.length) {
         var step = lastAgent.steps[lastAgent.revealed];
@@ -338,8 +373,8 @@
     }
 
     var composer = h('div', { className: 'composer-card' },
-      h(S.Composer, { value: text, onChange: setText, onSend: function (t) { ask(t); setText(''); },
-        placeholder: 'Ask about Theodore’s research…', label: 'Your question', sendLabel: 'Send' }));
+      h(S.Composer, { value: text, onChange: setText, onSend: function (t) { babble(t); setText(''); },
+        placeholder: 'Ask me anything…', label: 'Your message', sendLabel: 'Send' }));
 
     return h('div', { className: cx('app smt-page', empty ? 'is-empty' : 'is-chat') },
       empty
@@ -401,7 +436,7 @@
 
       sheet && sheet.kind === 'why' ? h(S.BottomSheet, { title: 'Why this site is an agent', onClose: close },
         h('div', { className: 'doc' },
-          h('p', null, 'Nothing here is generated. The replies were written in advance, and the agent picks one by matching your words.'),
+          h('p', null, 'Nothing here is generated. The replies were written in advance: you pick a question, and the agent shows how it put the answer together. Anything you type gets cheerful nonsense back, because nothing here can read it.'),
           h('p', null, 'The interface is the point. The notes the agent can read sit around it on the map, and the ones it reads light up and connect. Every reply lists its steps, each note can be opened and checked, and you can ask for more or less detail or tell it that it misunderstood.'),
           h('p', null, 'How much a person can see, check and correct is the kind of question my research asks about human–AI interaction.'))) : null);
   }
