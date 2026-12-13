@@ -34,8 +34,16 @@ a:hover { color: #203fbc; }
 /* C · Note cloud: notes float around the agent as words of different weights */
 .map { position: relative; width: 100%; max-width: 860px; margin: 0 auto; aspect-ratio: 760 / 260; container-type: inline-size; }
 .map-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.map-line { fill: none; stroke: var(--blue-top); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linecap: round; filter: drop-shadow(0 0 3px rgba(92, 133, 229, 0.55)); stroke-dasharray: 600; stroke-dashoffset: 600; animation: draw .7s ease-out forwards; }
+.map-line { fill: none; stroke-width: 2.2; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-dasharray: 900; stroke-dashoffset: 900; animation: draw .9s cubic-bezier(.3, .7, .3, 1) forwards; }
+.map-glow { fill: none; stroke: rgba(136, 171, 244, 0.35); stroke-width: 8; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-dasharray: 900; stroke-dashoffset: 900; animation: draw .9s cubic-bezier(.3, .7, .3, 1) forwards, breathe 2.4s ease-in-out .9s infinite; }
 @keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes breathe { 0%, 100% { stroke-opacity: 0.35; } 50% { stroke-opacity: 0.8; } }
+.map-spark { fill: #ffffff; stroke: var(--blue-top); stroke-width: 1.5; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 3px rgba(92, 133, 229, 0.9)); opacity: 0; animation: spark-in .2s linear .75s forwards; }
+@keyframes spark-in { to { opacity: 1; } }
+.map-hint { fill: none; stroke: rgba(84, 98, 125, 0.45); stroke-width: 1.5; stroke-dasharray: 2 6; stroke-linecap: round; vector-effect: non-scaling-stroke; animation: ants 1s linear infinite; }
+@keyframes ants { to { stroke-dashoffset: -8; } }
+.map-hub.is-receiving::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--switch-light); animation: ping 1.9s ease-out .9s infinite; opacity: 0; pointer-events: none; }
+@keyframes ping { 0% { transform: scale(0.9); opacity: 0.8; } 100% { transform: scale(1.35); opacity: 0; } }
 .word { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%) rotate(var(--r)); padding: 0; border: 0; background: none; cursor: pointer; font: inherit; white-space: nowrap; line-height: 1;
   font-size: clamp(11px, calc(1.3cqw + 1.6cqw * var(--w)), 24px); }
 /* Each note is a Big Bang chip; its size carries the weight */
@@ -161,6 +169,6 @@ a:hover { color: #203fbc; }
   .home { padding: 0 12px 24px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .word, .word-text, .map-line { animation: none !important; transition: none; }
-  .map-line { stroke-dashoffset: 0; }
+  .word, .word-text, .map-line, .map-glow, .map-hint, .map-hub.is-receiving::after { animation: none !important; transition: none; }
+  .map-line, .map-glow { stroke-dashoffset: 0; }
 }

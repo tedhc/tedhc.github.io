@@ -150,23 +150,47 @@
     var c = CLOUD[d.id];
     return { id: d.id, title: d.title, x: c.x, y: c.y, w: c.w, r: c.r, i: i };
   });
+  /* A hanging-thread curve from a note to the hub: drops below the note, then swings into the agent. */
+  function thread(n) {
+    var side = n.x < HUB.x ? 1 : -1;
+    var c1x = n.x + side * 18, c1y = n.y + 70 + (n.i % 3) * 14;
+    var c2x = HUB.x - side * (60 + (n.i % 4) * 12), c2y = HUB.y - 80 - (n.i % 2) * 20;
+    return 'M' + n.x + ' ' + n.y + ' C' + c1x + ' ' + c1y + ' ' + c2x + ' ' + c2y + ' ' + HUB.x + ' ' + HUB.y;
+  }
   function NoteMap(p) {
     var read = p.read || [];
+    var hov = useState(null), hover = hov[0];
+    var lit = NODES.filter(function (n) { return read.indexOf(n.id) >= 0; });
+    var hinted = hover && read.indexOf(hover) < 0 ? NODES.filter(function (n) { return n.id === hover; }) : [];
     return h('div', { className: cx('map', p.compact && 'is-compact', read.length && 'has-read') },
       h('svg', { className: 'map-lines', viewBox: '0 0 ' + MAP_W + ' ' + MAP_H, preserveAspectRatio: 'none', 'aria-hidden': 'true' },
-        NODES.filter(function (n) { return read.indexOf(n.id) >= 0; }).map(function (n) {
-          var mx = (n.x + HUB.x) / 2 + (n.x < HUB.x ? -30 : 30), my = (n.y + HUB.y) / 2 + 20;
-          return h('path', { key: n.id, className: 'map-line', d: 'M' + n.x + ' ' + n.y + ' Q' + mx + ' ' + my + ' ' + HUB.x + ' ' + HUB.y });
+        h('defs', null, lit.map(function (n) {
+          return h('linearGradient', { key: n.id, id: 'g-' + n.id, gradientUnits: 'userSpaceOnUse', x1: n.x, y1: n.y, x2: HUB.x, y2: HUB.y },
+            h('stop', { offset: '0', stopColor: '#5c85e5', stopOpacity: '0.95' }),
+            h('stop', { offset: '1', stopColor: '#88abf4', stopOpacity: '0.55' }));
+        })),
+        hinted.map(function (n) { return h('path', { key: 'h-' + n.id, className: 'map-hint', d: thread(n) }); }),
+        lit.map(function (n, k) {
+          var d = thread(n);
+          return h('g', { key: n.id },
+            h('path', { className: 'map-glow', d: d }),
+            h('path', { className: 'map-line', d: d, stroke: 'url(#g-' + n.id + ')' }),
+            REDUCED ? null : [0, 1, 2].map(function (j) {
+              return h('circle', { key: j, className: 'map-spark', r: j === 0 ? 3.2 : 2.2 },
+                h('animateMotion', { dur: '1.9s', begin: (0.75 + j * 0.6 + k * 0.25) + 's', repeatCount: 'indefinite', path: d, keyTimes: '0;1', keyPoints: '0;1', calcMode: 'spline', keySplines: '0.4 0 0.6 1' }));
+            }));
         })),
       NODES.map(function (n) {
         var on = read.indexOf(n.id) >= 0;
         return h('button', { key: n.id, type: 'button', className: cx('word', on && 'is-on'),
           style: { left: (n.x / MAP_W * 100) + '%', top: (n.y / MAP_H * 100) + '%',
             '--w': n.w, '--r': n.r + 'deg', '--d': (5 + (n.i % 4) * 1.3) + 's', '--delay': (-n.i * 0.9) + 's' },
+          onMouseEnter: function () { hov[1](n.id); }, onMouseLeave: function () { hov[1](null); },
+          onFocus: function () { hov[1](n.id); }, onBlur: function () { hov[1](null); },
           onClick: function () { p.onOpen(n.id); }, 'aria-label': n.title + (on ? ' (read for this reply)' : '') },
           h('span', { className: 'word-text' }, n.title));
       }),
-      h('div', { className: 'map-hub', style: { left: (HUB.x / MAP_W * 100) + '%', top: (HUB.y / MAP_H * 100) + '%' } }, p.hub));
+      h('div', { className: cx('map-hub', read.length && 'is-receiving'), style: { left: (HUB.x / MAP_W * 100) + '%', top: (HUB.y / MAP_H * 100) + '%' } }, p.hub));
   }
 
   function StepList(p) {
