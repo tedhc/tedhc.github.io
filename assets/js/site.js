@@ -110,7 +110,7 @@
 
   /* ---- Personal settings: replace the placeholders with your own files ---- */
   /* Avatar: a square image path such as 'assets/img/avatar.jpg'. Empty shows initials. */
-  var AVATAR = '';
+  var AVATAR = 'assets/img/avatar.jpg';
   /* Photos: { src: 'assets/img/photo-1.jpg', alt: 'what is in the photo' }. Empty slots show placeholders. */
   var PHOTOS = [null, null, null, null];
 
