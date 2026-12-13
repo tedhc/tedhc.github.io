@@ -1,6 +1,8 @@
 /* Centered agent layout on the Smartisan OS 3 design system (tokens.css + smt.css).
    A: linen ground and Smartisan surfaces · D: Big Bang keywords · B: photos · C: note map around the agent. */
 html, body { margin: 0; height: 100%; }
+/* The design has one light theme; stop browsers from auto-darkening parts of it */
+:root { color-scheme: only light; }
 body { font-family: var(--font-sans); color: var(--ink); background: var(--page); }
 a { color: #4b73de; }
 a:hover { color: #203fbc; }
