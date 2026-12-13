@@ -108,11 +108,18 @@
   }
   function now() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
 
+  /* The agent speaks first: a short brief, each line opens a conversation. */
+  var BRIEF = [
+    { label: 'Now', text: 'Senior Analyst, Data and AI Ethics Research at Thomson Reuters, working on EU AI Act compliance', intent: 'tr' },
+    { label: 'Research', text: 'How the architecture of an interface shapes the quality of human–AI interaction', intent: 'research' },
+    { label: 'Next', text: 'PhD in Systems Design Engineering at Waterloo with Catherine Burns, from January 2027', intent: 'phd' }
+  ];
+
   var seq = 1;
 
-  function Trace(p) {
+  function StepList(p) {
     var m = p.msg;
-    return h('ol', { className: 'trace', 'aria-label': 'Steps the agent took' },
+    return h('ol', { className: 'trace' },
       m.steps.slice(0, m.revealed).map(function (s, i) {
         return h('li', { key: i, className: 'trace-step' },
           h(S.Icon, { name: s.verb === 'Read' ? 'doc' : s.verb === 'Matched' ? 'search' : 'edit', size: 16 }),
@@ -122,55 +129,63 @@
       }));
   }
 
+  function Steps(p) {
+    var m = p.msg, done = m.revealed >= m.steps.length;
+    var reads = m.steps.filter(function (s) { return s.doc; }).map(function (s) { return s.text; });
+    var open = !done || m.showSteps;
+    return h('div', { className: cx('steps', open && 'is-open') },
+      h('button', { type: 'button', className: 'steps-toggle', 'aria-expanded': open ? 'true' : 'false', disabled: !done,
+        onClick: function () { p.onPatch(m.id, { showSteps: !m.showSteps }); } },
+        done ? null : h('span', { className: 'smt-spinner steps-spin', 'aria-hidden': 'true' }),
+        h('span', null, done ? 'Read ' + reads.join(' and ') : 'Working…'),
+        done ? h(S.Icon, { name: open ? 'chevronUp' : 'chevronDown', size: 16 }) : null),
+      open ? h(StepList, { msg: m, onOpen: p.onOpen }) : null);
+  }
+
   function Choices(p) {
-    return h('div', { className: 'choices', role: 'group', 'aria-label': p.label },
+    return h('div', { className: cx('choices', p.center && 'is-center'), role: 'group', 'aria-label': p.label },
       p.items.map(function (it) {
         return h('button', { key: it.id, type: 'button', className: 'choice', onClick: function () { p.onPick(it); } }, it.ask);
       }));
   }
 
-  function AgentReply(p) {
-    var m = p.msg;
-    if (m.kind === 'miss') {
-      return h(S.MessageBubble, { from: 'in', avatar: 'TC', meta: 'No matching note · ' + m.time },
-        h('p', null, 'I can only answer from the notes Theodore gave me, and none of them cover “' + m.question + '”. Here’s what I can answer:'),
-        h(Choices, { label: 'Questions I can answer', items: INTENTS, onPick: function (it) { p.onAsk(it.ask, it.id); } }));
-    }
-    var it = intent(m.intent), done = m.revealed >= m.steps.length;
-    if (!done && !p.showSteps) {
-      return h(S.MessageBubble, { from: 'in', avatar: 'TC' }, h('span', { className: 'typing', role: 'img', 'aria-label': 'Working' }, h('i'), h('i'), h('i')));
-    }
-    return h(S.MessageBubble, { from: 'in', avatar: 'TC', wide: p.showSteps || m.clarify,
-        meta: done ? 'Read ' + it.sources.length + (it.sources.length === 1 ? ' note' : ' notes') + ' · ' + m.time : 'Working…' },
-      p.showSteps ? h(Trace, { msg: m, onOpen: p.onOpen }) : null,
-      done ? h('div', { className: 'answer' }, h('p', null, it.short), m.detail ? h('p', null, it.more) : null) : null,
-      done ? h('div', { className: 'sources' },
-        h('span', { className: 'sources-label' }, 'Sources'),
-        it.sources.map(function (id) {
-          return h('button', { key: id, type: 'button', className: 'source', onClick: function () { p.onOpen(id); } }, h(S.Tag, { tone: 'blue' }, doc(id).title));
-        })) : null,
-      done ? h('div', { className: 'steer', role: 'group', 'aria-label': 'Steer this reply' },
-        h(S.Button, { onClick: function () { p.onPatch(m.id, { detail: !m.detail }); } }, m.detail ? 'Shorter' : 'More detail'),
-        h(S.Button, { onClick: function () { p.onPatch(m.id, { clarify: !m.clarify }); } }, 'Not what I asked')) : null,
-      m.clarify ? h('div', { className: 'clarify' },
-        h('p', null, 'Which did you mean?'),
-        h(Choices, { label: 'Pick the question you meant', items: INTENTS.filter(function (x) { return x.id !== it.id; }),
-          onPick: function (x) { p.onPatch(m.id, { clarify: false }); p.onAsk(x.ask, x.id); } })) : null);
-  }
+  function cx() { return Array.prototype.filter.call(arguments, Boolean).join(' '); }
 
-  function NotesList(p) {
-    return h(S.ListGroup, { header: p.header },
-      DOCS.map(function (d) {
-        var read = p.cited.indexOf(d.id) >= 0;
-        return h(S.ListRow, { key: d.id, title: d.title, summary: d.summary, summaryBelow: true, value: read ? 'read' : null,
-          pressed: read, arrow: true, onClick: function () { p.onOpen(d.id); } });
-      }));
+  function AgentTurn(p) {
+    var m = p.msg;
+    var body;
+    if (m.kind === 'miss') {
+      body = [
+        h('p', { key: 'a' }, 'I can only answer from the notes Theodore gave me, and none of them cover “' + m.question + '”. Here’s what I can answer:'),
+        h(Choices, { key: 'b', label: 'Questions I can answer', items: INTENTS, onPick: function (it) { p.onAsk(it.ask, it.id); } })
+      ];
+    } else {
+      var it = intent(m.intent), done = m.revealed >= m.steps.length;
+      body = [
+        h(Steps, { key: 's', msg: m, onOpen: p.onOpen, onPatch: p.onPatch }),
+        done ? h('div', { key: 'a', className: 'answer' }, h('p', null, it.short), m.detail ? h('p', null, it.more) : null) : null,
+        done ? h('div', { key: 'src', className: 'sources' },
+          h('span', { className: 'sources-label' }, 'Sources'),
+          it.sources.map(function (id) {
+            return h('button', { key: id, type: 'button', className: 'source', onClick: function () { p.onOpen(id); } }, h(S.Tag, { tone: 'blue' }, doc(id).title));
+          })) : null,
+        done ? h('div', { key: 'st', className: 'steer', role: 'group', 'aria-label': 'Steer this reply' },
+          h(S.Button, { onClick: function () { p.onPatch(m.id, { detail: !m.detail }); } }, m.detail ? 'Shorter' : 'More detail'),
+          h(S.Button, { onClick: function () { p.onPatch(m.id, { clarify: !m.clarify }); } }, 'Not what I asked')) : null,
+        m.clarify ? h('div', { key: 'c', className: 'clarify' },
+          h('p', null, 'Which did you mean?'),
+          h(Choices, { label: 'Pick the question you meant', items: INTENTS.filter(function (x) { return x.id !== it.id; }),
+            onPick: function (x) { p.onPatch(m.id, { clarify: false }); p.onAsk(x.ask, x.id); } })) : null
+      ];
+    }
+    return h('div', { className: 'turn turn-agent' },
+      h('span', { className: 'smt-msg-avatar turn-avatar', 'aria-hidden': 'true' }, 'TC'),
+      h('div', { className: 'turn-body' }, body));
   }
 
   function App() {
     var msgsS = useState([]), msgs = msgsS[0], setMsgs = msgsS[1];
     var citedS = useState([]), cited = citedS[0], setCited = citedS[1];
-    var stepsS = useState(true), showSteps = stepsS[0];
     var sheetS = useState(null), sheet = sheetS[0], setSheet = sheetS[1];
     var textS = useState(''), text = textS[0], setText = textS[1];
     var logRef = useRef(null);
@@ -186,80 +201,82 @@
       setCited([]);
       if (!it) { setMsgs(function (l) { return l.concat([u, { id: seq++, role: 'agent', kind: 'miss', question: q, time: t }]); }); return; }
       var steps = stepsFor(it, q), aid = seq++;
-      setMsgs(function (l) { return l.concat([u, { id: aid, role: 'agent', intent: it.id, steps: steps, revealed: REDUCED ? steps.length : 0, detail: false, clarify: false, time: t }]); });
+      setMsgs(function (l) { return l.concat([u, { id: aid, role: 'agent', intent: it.id, steps: steps, revealed: REDUCED ? steps.length : 0, detail: false, clarify: false, showSteps: false, time: t }]); });
       if (REDUCED) { it.sources.forEach(cite); return; }
       steps.forEach(function (s, i) {
         setTimeout(function () { patch(aid, { revealed: i + 1 }); if (s.doc) cite(s.doc); }, 500 * (i + 1));
       });
     }
     function openDoc(id) { setSheet({ kind: 'doc', id: id }); }
-    function reset() { setMsgs([]); setCited([]); }
-
-    var openD = sheet && sheet.kind === 'doc' ? doc(sheet.id) : null;
+    function reset() { setMsgs([]); setCited([]); setText(''); }
     var close = function () { setSheet(null); };
+    var openD = sheet && sheet.kind === 'doc' ? doc(sheet.id) : null;
+    var empty = msgs.length === 0;
 
-    return h('div', { className: 'app' },
-      h('header', { className: 'bar' },
-        h('div', { className: 'bar-id' },
-          h('span', { className: 'smt-msg-avatar bar-avatar', 'aria-hidden': 'true' }, 'TC'),
-          h('div', null,
-            h('h1', { className: 'bar-name' }, 'Theodore Cheng'),
-            h('p', { className: 'bar-sub' }, 'Research agent · scripted, answers written by Theodore'))),
-        h('div', { className: 'bar-actions' },
-          h('span', { className: 'notes-btn' },
-            h(S.Badge, { count: cited.length || null, 'aria-label': cited.length + ' notes read' },
-              h(S.Button, { icon: 'doc', 'aria-label': 'What the agent can read', onClick: function () { setSheet({ kind: 'notes' }); } }))),
+    var composer = h('div', { className: 'composer-card' },
+      h(S.Composer, { value: text, onChange: setText, onSend: function (t) { ask(t); setText(''); },
+        placeholder: 'Ask about Theodore’s research…', label: 'Your question', sendLabel: 'Send' }));
+
+    return h('div', { className: cx('app', empty ? 'is-empty' : 'is-chat') },
+      h('header', { className: 'top' },
+        h('div', { className: 'top-side' },
+          empty ? null : h(S.Button, { icon: 'add', 'aria-label': 'New conversation', onClick: reset })),
+        empty ? h('span') : h('div', { className: 'top-id' },
+          h('span', { className: 'smt-msg-avatar top-avatar', 'aria-hidden': 'true' }, 'TC'),
+          h('span', { className: 'top-name' }, 'Theodore Cheng')),
+        h('div', { className: 'top-side top-right' },
           h(S.Popover, { align: 'end', trigger: h(S.Button, { icon: 'more', 'aria-label': 'More' }),
             items: [
-              { label: showSteps ? 'Hide steps' : 'Show steps', icon: 'steps', onClick: function () { stepsS[1](!showSteps); } },
               { label: 'Why this site is an agent', icon: 'info', onClick: function () { setSheet({ kind: 'why' }); } },
               { label: 'Email Theodore', icon: 'send', onClick: function () { location.href = 'mailto:' + EMAIL; } },
               { label: 'Start over', icon: 'trash', onClick: reset }
-            ] }),
-          h('a', { className: 'smt-btn smt-btn-primary bar-email', href: 'mailto:' + EMAIL }, 'Email'))),
+            ] }))),
 
-      h('div', { className: 'body' },
-        h('main', { className: 'chat smt-page is-flat' },
-          h('div', { className: 'log', ref: logRef, 'aria-live': 'polite' },
-            h('div', { className: 'log-inner' },
-              h('p', { className: 'day' }, 'Today'),
-              h(S.MessageBubble, { from: 'in', avatar: 'TC', meta: 'Scripted agent' },
-                h('p', null, 'Hi. I answer questions about Theodore Cheng’s research and work. He studies how the architecture of an interface shapes the quality of human–AI interaction.'),
-                h('p', null, 'I only use the notes he gave me. I show each step I take, the notes I read light up, and you can open any of them to check me.')),
-              msgs.map(function (m) {
-                return m.role === 'user'
-                  ? h(S.MessageBubble, { key: m.id, from: 'out', meta: m.time }, m.text)
-                  : h(AgentReply, { key: m.id, msg: m, showSteps: showSteps, onOpen: openDoc, onAsk: ask, onPatch: patch });
-              }))),
-          h('div', { className: 'dock' },
-            h('div', { className: 'dock-inner' },
-              h('div', { className: 'quick', role: 'group', 'aria-label': 'Suggested questions' },
-                INTENTS.slice(0, 6).map(function (it) {
-                  return h('button', { key: it.id, type: 'button', className: 'choice', onClick: function () { ask(it.ask, it.id); } }, it.ask);
+      empty
+        ? h('main', { className: 'hero' },
+            h('div', { className: 'hero-inner' },
+              h('span', { className: 'smt-msg-avatar hero-avatar', 'aria-hidden': 'true' }, 'TC'),
+              h('h1', { className: 'hero-name' }, 'Theodore Cheng'),
+              h('p', { className: 'hero-lead' }, 'Researcher and designer in Toronto. Ask my agent about my research and work.'),
+              h('section', { className: 'brief', 'aria-label': 'Brief from the agent' },
+                h('div', { className: 'brief-head' },
+                  h('span', { className: 'smt-msg-avatar brief-avatar', 'aria-hidden': 'true' }, 'TC'),
+                  h('span', null, 'The agent’s brief'),
+                  h('span', { className: 'brief-time' }, 'Updated Dec 2026')),
+                BRIEF.map(function (b) {
+                  var it = intent(b.intent);
+                  return h('button', { key: b.label, type: 'button', className: 'brief-row', onClick: function () { ask(it.ask, it.id); } },
+                    h('span', { className: 'brief-label' }, b.label),
+                    h('span', { className: 'brief-text' }, b.text),
+                    h(S.Icon, { name: 'chevronRight', size: 18 }));
                 })),
-              h(S.Composer, { value: text, onChange: setText, onSend: function (t) { ask(t); setText(''); },
-                placeholder: 'Ask about Theodore’s research…', label: 'Your question', sendLabel: 'Send' })))),
+              composer,
+              h(Choices, { center: true, label: 'Suggested questions', items: ['gulf', 'path', 'pubs', 'contact'].map(intent), onPick: function (it) { ask(it.ask, it.id); } }),
+              h('p', { className: 'hero-note' }, 'A scripted agent: every reply was written by Theodore, and it shows the steps it took and the notes it read so you can check it.')))
+        : h('main', { className: 'chat' },
+            h('div', { className: 'log', ref: logRef, 'aria-live': 'polite' },
+              h('div', { className: 'log-inner' },
+                msgs.map(function (m) {
+                  return m.role === 'user'
+                    ? h(S.MessageBubble, { key: m.id, from: 'out' }, m.text)
+                    : h(AgentTurn, { key: m.id, msg: m, onOpen: openDoc, onAsk: ask, onPatch: patch });
+                }))),
+            h('div', { className: 'dock' }, composer,
+              h('p', { className: 'dock-note' }, 'Scripted agent · replies written by Theodore · ', h('button', { type: 'button', className: 'link-btn', onClick: function () { setSheet({ kind: 'why' }); } }, 'why an agent')))),
 
-        h('aside', { className: 'side', 'aria-label': 'What the agent can read' },
-          h(NotesList, { header: 'What the agent can read · ' + DOCS.length + ' notes', cited: cited, onOpen: openDoc }),
-          h('p', { className: 'side-note' }, 'Notes turn blue as the agent reads them for the current reply.'),
-          h('p', { className: 'side-credit' }, 'Interface built on a Smartisan OS 3–style design system, rebuilt from SmartisanTech’s Apache-2.0 resources; not affiliated with Smartisan. ',
-            h('a', { href: 'licenses/Apache-2.0-SmartisanTech.txt' }, 'License')))),
-
-      sheet && sheet.kind === 'notes' ? h(S.BottomSheet, { title: 'What the agent can read', onClose: close },
-        h(NotesList, { header: DOCS.length + ' notes · blue ones were read for the last reply', cited: cited, onOpen: openDoc })) : null,
+      h('footer', { className: 'credit' }, 'Interface built on a Smartisan OS 3–style design system, rebuilt from SmartisanTech’s Apache-2.0 resources; not affiliated with Smartisan. ',
+        h('a', { href: 'licenses/Apache-2.0-SmartisanTech.txt' }, 'License')),
 
       openD ? h(S.BottomSheet, { title: openD.title, onClose: close },
         h('div', { className: 'doc' },
-          h('p', { className: 'doc-kicker' }, cited.indexOf(openD.id) >= 0 ? 'Read for the last reply' : 'Not used in the last reply'),
+          h('p', { className: 'doc-kicker' }, cited.indexOf(openD.id) >= 0 ? 'The agent read this note for its last reply.' : 'The agent did not use this note in its last reply.'),
           openD.body.map(function (t, i) { return h('p', { key: i }, t); }))) : null,
 
       sheet && sheet.kind === 'why' ? h(S.BottomSheet, { title: 'Why this site is an agent', onClose: close },
         h('div', { className: 'doc' },
           h('p', null, 'Nothing here is generated. The replies were written in advance, and the agent picks one by matching your words.'),
           h('p', null, 'The interface is the point. Every reply lists the steps the agent took and the notes it read, each note can be opened and checked, and you can ask for more or less detail or tell it that it misunderstood.'),
-          h('p', null, 'How much a person can see, check and correct is the kind of question my research asks about human–AI interaction.'),
-          h('p', { className: 'doc-kicker' }, 'Interface built on a Smartisan OS 3–style design system, rebuilt from SmartisanTech’s Apache-2.0 resources; not affiliated with Smartisan.'))) : null);
+          h('p', null, 'How much a person can see, check and correct is the kind of question my research asks about human–AI interaction.'))) : null);
   }
 
   ReactDOM.createRoot(document.getElementById('root')).render(h(App));

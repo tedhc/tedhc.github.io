@@ -1,90 +1,117 @@
-/* Messages-style agent site on the Smartisan OS 3 design system (tokens.css + smt.css). */
+/* Centered agent layout on the Smartisan OS 3 design system (tokens.css + smt.css). */
 html, body { margin: 0; height: 100%; }
 body { font-family: var(--font-sans); color: var(--ink); background: var(--chat-ground); }
 a { color: #4b73de; }
 a:hover { color: #203fbc; }
-a.smt-btn { text-decoration: none; }
 
 /* Darker than the source greys so small text meets 4.5:1 on a public page */
-.smt-section-header, .smt-row-summary, .smt-row-value, .smt-msg-meta { color: rgba(0, 0, 0, 0.6); }
+.smt-msg-meta { color: rgba(0, 0, 0, 0.6); }
 
-.app { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+.app { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+.app.is-chat { height: 100vh; height: 100dvh; }
 
-/* Header: title-bar gradient, identity on the left like a conversation header */
-.bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; background: linear-gradient(var(--titlebar-top), var(--titlebar-bottom)); border-bottom: 1px solid var(--titlebar-line); }
-.bar-id { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.bar-avatar { width: 40px; height: 40px; font-size: 15px; }
-.bar-name { margin: 0; font-size: 18px; font-weight: 400; color: var(--ink); }
-.bar-sub { margin: 2px 0 0; font-size: 13.5px; color: var(--ink-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bar-actions { display: flex; align-items: center; gap: 6px; flex: none; }
-.notes-btn { display: none; }
+/* Top: quiet on the welcome screen, a centred title once the conversation starts */
+.top { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 10px 16px; }
+.is-chat .top { background: linear-gradient(var(--titlebar-top), var(--titlebar-bottom)); border-bottom: 1px solid var(--titlebar-line); }
+.top-side { display: flex; gap: 6px; }
+.top-right { justify-content: flex-end; }
+.top-id { display: flex; align-items: center; gap: 10px; }
+.top-avatar { width: 30px; height: 30px; font-size: 12px; }
+.top-name { font-size: 18px; color: var(--ink-title); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8); }
 
-.body { flex: 1; min-height: 0; display: flex; }
-.chat { flex: 1; min-width: 0; display: flex; flex-direction: column; background-color: var(--chat-ground); }
+/* Welcome: everything centred */
+.hero { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px 20px 40px; }
+.hero-inner { width: 100%; max-width: 720px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.hero-avatar { width: 88px; height: 88px; font-size: 28px; margin-bottom: 18px; box-shadow: 0 0 0 1px var(--outline), var(--shadow-group); }
+.hero-name { margin: 0 0 10px; font-size: 30px; font-weight: 400; color: var(--ink); }
+.hero-lead { margin: 0 0 30px; max-width: 560px; font-size: 17px; line-height: 1.6; color: var(--ink-title); }
+.hero-note { margin: 22px 0 0; max-width: 520px; font-size: 13.5px; line-height: 1.6; color: var(--ink-title); }
+.hero .composer-card { width: 100%; }
 
+/* Composer card: the Messages input bar, lifted into a rounded card */
+.composer-card { background: var(--composer); border: 1px solid var(--titlebar-line); border-radius: var(--radius-lg); box-shadow: var(--shadow-group); overflow: hidden; text-align: left; }
+.composer-card .smt-composer { border-top: 0; background: transparent; padding: 10px; }
+.composer-card .smt-composer-field textarea { font-size: 16px; padding: 8px 10px; }
+.composer-card .smt-composer .smt-btn { height: 38px; width: 44px; }
+
+/* Choices: quick-reply chips in the Big Bang chip style */
+.choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.choices.is-center { justify-content: center; margin-top: 16px; }
+.choice { font: inherit; font-size: 13.5px; padding: 6px 12px; border-radius: var(--radius-chip); border: 1px solid var(--chip-edge); background: var(--chip-fill); color: var(--chip-ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); cursor: pointer; }
+.choice:hover { border-color: var(--chip-sel-edge); }
+.choice:active { background: linear-gradient(var(--chip-sel-top), var(--chip-sel-bottom)); border-color: var(--chip-sel-edge); color: var(--on-accent); }
+
+/* Conversation: one centred column */
+.chat { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .log { flex: 1; overflow-y: auto; }
-.log-inner { max-width: 820px; margin: 0 auto; padding: 20px 20px 28px; display: flex; flex-direction: column; gap: 18px; }
-.day { margin: 0; text-align: center; font-size: 12px; color: var(--ink-title); }
+.log-inner { max-width: 760px; margin: 0 auto; padding: 28px 20px 20px; display: flex; flex-direction: column; gap: 26px; }
+.log-inner > .smt-msg-out .smt-msg-col { max-width: 80%; }
 
-/* Agent reply contents */
-.trace { list-style: none; margin: 0 0 10px; padding: 8px 12px; border-radius: var(--radius-sm); background: rgba(0, 0, 0, 0.035); box-shadow: var(--shadow-well); font-size: 13.5px; color: var(--ink-title); }
+.turn { display: flex; gap: 14px; align-items: flex-start; }
+.turn-avatar { width: 32px; height: 32px; font-size: 12px; margin-top: 2px; }
+.turn-body { flex: 1; min-width: 0; font-size: 16px; line-height: 1.7; }
+.turn-body p { margin: 0 0 10px; }
+.answer p:last-child { margin-bottom: 0; }
+
+/* Steps: a collapsible line above each reply */
+.steps { margin-bottom: 10px; }
+.steps-toggle { font: inherit; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border: 1px solid var(--outline); border-radius: var(--radius-pill); background: var(--card); color: var(--ink-title); font-size: 13.5px; cursor: pointer; box-shadow: var(--shadow-emboss); }
+.steps-toggle:disabled { cursor: default; }
+.steps-toggle .smt-icon { color: var(--icon); }
+.steps-spin { width: 14px; height: 14px; }
+.trace { list-style: none; margin: 8px 0 0; padding: 8px 12px; border-radius: var(--radius-md); background: var(--card); border: 1px solid var(--bubble-in-edge); font-size: 13.5px; color: var(--ink-title); }
 .trace-step { display: block; padding: 2px 0; line-height: 22px; }
 .trace-step .smt-icon { display: inline-block; vertical-align: -3px; color: var(--icon); margin-right: 6px; }
 .trace-verb { color: var(--ink); }
 .trace-note { color: rgba(0, 0, 0, 0.6); }
-.trace-link { font: inherit; padding: 0; border: 0; background: none; color: #4b73de; text-decoration: underline; cursor: pointer; }
-.trace-link:hover { color: #203fbc; }
-.sources { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.trace-link, .link-btn { font: inherit; padding: 0; border: 0; background: none; color: #4b73de; text-decoration: underline; cursor: pointer; }
+.trace-link:hover, .link-btn:hover { color: #203fbc; }
+
+.sources { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .sources-label { font-size: 13.5px; color: var(--ink-title); margin-right: 2px; }
 .source { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 999px; }
 .source:hover .smt-tag { border-color: var(--blue-top); }
-.source:focus-visible, .trace-link:focus-visible, .choice:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .steer { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .clarify { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--hairline); }
+.source:focus-visible, .trace-link:focus-visible, .link-btn:focus-visible, .choice:focus-visible, .steps-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
-/* Choices: quick-reply chips in the Big Bang chip style */
-.choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.choice { font: inherit; font-size: 13.5px; padding: 6px 12px; border-radius: var(--radius-chip); border: 1px solid var(--chip-edge); background: var(--chip-fill); color: var(--chip-ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); cursor: pointer; white-space: nowrap; }
-.choice:hover { border-color: var(--chip-sel-edge); }
-.choice:active { background: linear-gradient(var(--chip-sel-top), var(--chip-sel-bottom)); border-color: var(--chip-sel-edge); color: var(--on-accent); }
+/* Dock: centred composer pinned to the bottom */
+.dock { flex: none; width: 100%; max-width: 760px; margin: 0 auto; padding: 0 20px 10px; box-sizing: border-box; }
+.dock-note { margin: 8px 0 0; text-align: center; font-size: 12px; color: var(--ink-title); }
 
-/* Typing indicator */
-.typing { display: inline-flex; gap: 4px; padding: 6px 0; }
-.typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--icon); animation: blink 1.2s infinite ease-in-out; }
-.typing i:nth-child(2) { animation-delay: .15s; }
-.typing i:nth-child(3) { animation-delay: .3s; }
-@keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
-
-/* Dock: suggestions + composer */
-.dock { flex: none; background: var(--composer); border-top: 1px solid var(--titlebar-line); }
-.dock-inner { max-width: 820px; margin: 0 auto; }
-.quick { display: flex; gap: 8px; overflow-x: auto; padding: 10px 10px 2px; scrollbar-width: none; }
-.quick::-webkit-scrollbar { display: none; }
-.dock .smt-composer { border-top: 0; background: transparent; }
-
-/* Side panel: what the agent can read */
-.side { flex: none; width: 340px; overflow-y: auto; background: var(--page); border-left: 1px solid var(--titlebar-line); padding-bottom: 20px; }
-.side .smt-row { min-height: 54px; padding-left: 20px; }
-.side .smt-row-title { font-size: 16px; }
-.side-note, .side-credit { margin: -8px 24px 12px; font-size: 13.5px; line-height: 1.5; color: var(--ink-title); }
-.side-credit { margin-top: 16px; font-size: 12px; }
+.credit { flex: none; padding: 0 20px 14px; text-align: center; font-size: 12px; color: var(--ink-title); }
+.is-chat .credit { display: none; }
 
 /* Sheets */
 .doc { padding: 6px 24px 18px; }
 .doc p { margin: 0 0 10px; font-size: 15px; line-height: 1.6; }
-.doc-kicker { font-size: 13.5px !important; color: var(--ink-title); }
+.doc .doc-kicker { font-size: 13.5px; color: var(--ink-title); }
 
-@media (max-width: 1100px) {
-  .side { display: none; }
-  .notes-btn { display: inline-flex; }
-}
 @media (max-width: 600px) {
-  .bar { padding: 8px 10px; }
-  .bar-sub { display: none; }
-  .bar-email { display: none; }
-  .log-inner { padding: 14px 10px 20px; }
-  .smt-msg-col { max-width: 88%; }
+  .top { padding: 8px 10px; }
+  .hero-avatar { width: 72px; height: 72px; font-size: 24px; }
+  .hero-name { font-size: 26px; }
+  .hero-lead { font-size: 16px; }
+  .log-inner { padding: 18px 12px 14px; }
+  .turn { gap: 10px; }
+  .dock { padding: 0 10px 8px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .typing i { animation: none; opacity: .6; }
+
+/* Brief: the agent speaks first, Duet-style */
+.brief { width: 100%; margin: 0 0 18px; background: var(--card); border: 1px solid var(--bubble-in-edge); border-radius: var(--radius-lg); box-shadow: var(--shadow-group); overflow: hidden; text-align: left; }
+.brief-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; font-size: 15px; color: var(--ink); border-bottom: 1px solid var(--hairline); background: linear-gradient(var(--sheet-head-top), var(--sheet)); }
+.brief-avatar { width: 26px; height: 26px; font-size: 11px; }
+.brief-time { margin-left: auto; font-size: 12px; color: var(--ink-title); }
+.brief-row { font: inherit; width: 100%; display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 16px; border: 0; background: none; text-align: left; cursor: pointer; color: var(--ink); }
+.brief-row + .brief-row { border-top: 1px solid var(--hairline); }
+.brief-row .smt-icon { color: var(--icon); }
+.brief-row:hover, .brief-row:focus-visible { background: linear-gradient(var(--press-top), var(--press-bottom)); color: var(--on-accent); outline: none; }
+.brief-row:hover .brief-label, .brief-row:focus-visible .brief-label, .brief-row:hover .smt-icon, .brief-row:focus-visible .smt-icon { color: var(--on-accent); }
+.brief-label { font-size: 13.5px; color: var(--ink-title); }
+.brief-text { font-size: 15px; line-height: 1.5; }
+@media (max-width: 600px) {
+  .brief-row { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; }
+  .brief-label { grid-column: 1; }
+  .brief-text { grid-column: 1; }
+  .brief-row .smt-icon { grid-column: 2; grid-row: 1 / span 2; }
 }

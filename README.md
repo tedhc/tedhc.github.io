@@ -2,7 +2,7 @@
 
 Personal site of Theodore Cheng, served by GitHub Pages at https://tedhc.github.io.
 
-The page is a scripted research agent laid out like a Messages conversation: visitors ask about my research, and the agent shows each step it takes and every note it read. The answers are written by hand in `assets/js/site.js` (`DOCS` holds what the agent can read, `INTENTS` holds the answers and the keywords that route a question to them).
+The page is a scripted research agent in a centered, chat-style layout: visitors ask about my research, and the agent shows each step it takes and every note it read. The answers are written by hand in `assets/js/site.js` (`DOCS` holds what the agent can read, `INTENTS` holds the answers and the keywords that route a question to them).
 
 No build step. Open `index.html` through any static server to preview.
 
