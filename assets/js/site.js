@@ -136,14 +136,14 @@
      Read notes light up and draw a line to the hub. Positions are hand-placed on a 760 x 260 field. */
   var MAP_W = 760, MAP_H = 260, HUB = { x: 380, y: 222 };
   var CLOUD = {
-    focus:    { x: 232, y: 84,  w: 1.00, r: -3 },
+    focus:    { x: 222, y: 94,  w: 1.00, r: -2 },
     gulf:     { x: 566, y: 70,  w: 0.94, r: 2 },
     tr:       { x: 626, y: 160, w: 0.80, r: 0 },
-    path:     { x: 120, y: 168, w: 0.72, r: 4 },
-    pubs:     { x: 410, y: 138, w: 0.66, r: -2 },
-    priority: { x: 300, y: 22,  w: 0.60, r: 0 },
-    about:    { x: 96,  y: 46,  w: 0.55, r: -5 },
-    photo:    { x: 664, y: 240, w: 0.50, r: 3 },
+    path:     { x: 120, y: 168, w: 0.72, r: 2 },
+    pubs:     { x: 420, y: 134, w: 0.66, r: -2 },
+    priority: { x: 330, y: 20,  w: 0.60, r: 0 },
+    about:    { x: 96,  y: 46,  w: 0.55, r: -3 },
+    photo:    { x: 664, y: 240, w: 0.50, r: 2 },
     contact:  { x: 86,  y: 240, w: 0.48, r: 0 }
   };
   var NODES = DOCS.map(function (d, i) {
