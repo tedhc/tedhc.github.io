@@ -49,6 +49,30 @@
   --scrim: rgba(0,0,0,0.4);
   --hud-top: #f7f7f7;
   --hud-bottom: #e3e3e3;
+  --icon: rgba(0,0,0,0.5);
+  --chat-ground: #f0f0f0;
+  --bubble-in-top: #fcfcfc;
+  --bubble-in-bottom: #f9f9f9;
+  --bubble-in-edge: #e6e6e6;
+  --bubble-out-top: #ebf2ff;
+  --bubble-out: #e7efff;
+  --bubble-out-edge: #b8c8ec;
+  --bubble-out-press: #d9dfeb;
+  --composer: #f5f5f5;
+  --field: #ffffff;
+  --field-edge: #d7d7d7;
+  --check-off: rgba(0,0,0,0.2);
+  --check-on-top: #7da4ff;
+  --check-on: #6190ff;
+  --check-on-edge: #325ef6;
+  --tag-red: #ffe7e5;
+  --tag-red-edge: #f0948d;
+  --tag-red-ink: #be201b;
+  --tag-yellow: #fff5d9;
+  --tag-yellow-edge: #ccb08b;
+  --tag-yellow-ink: #7a5a00;
+  --badge: #e6574d;
+  --badge-edge: #cf1e17;
   --shadow-group: 0 1px 3px rgba(0,0,0,0.2), 0 0 1px rgba(0,0,0,0.08);
   --shadow-raised: 0 1px 1px rgba(0,0,0,0.17);
   --shadow-emboss: inset 0 1px 0 rgba(255,255,255,0.46), 0 1px 0 rgba(255,255,255,0.45);
@@ -57,6 +81,7 @@
   --shadow-well: inset 0 1px 2px rgba(0,0,0,0.12);
   --shadow-panel: 0 3px 8px rgba(0,0,0,0.1);
   --shadow-text-accent: 0 -1px 0 rgba(0,0,0,0.15);
+  --shadow-pop: 0 4px 16px rgba(0,0,0,0.18), 0 0 1px rgba(0,0,0,0.25);
 }
 :root {
   --space-3: 3px;
@@ -69,6 +94,7 @@
   --radius-chip: 3px;
   --radius-sm: 4px;
   --radius-md: 6px;
+  --radius-bubble: 7px;
   --radius-lg: 9px;
   --radius-pill: 999px;
   --titlebar-h: 51px;
