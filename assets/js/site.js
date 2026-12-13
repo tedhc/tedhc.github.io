@@ -256,6 +256,13 @@
       h('div', { className: 'turn-body' }, body));
   }
 
+  /* The usual AI disclaimer, turned around: there is no model here. */
+  function Disclaimer(p) {
+    return h('p', { className: 'disclaimer' },
+      'No AI here. Every reply was written by Theodore, so any mistakes are his own. ',
+      h('button', { type: 'button', className: 'link-btn', onClick: p.onWhy }, 'Why it looks like an agent'));
+  }
+
   function Photos() {
     return h('section', { className: 'photos', 'aria-label': 'Photographs' },
       h('div', { className: 'photos-head' }, h('span', null, 'Through the viewfinder'), h('span', { className: 'photos-sub' }, 'Leica Q3 43 · M6 · Minilux')),
@@ -336,7 +343,7 @@
               h('p', { className: 'hero-lead' }, 'Researcher and designer in Toronto. My agent answers from the notes around it, and shows you which ones it read.')),
             h('div', { className: 'column' },
               h(KeywordBang, { onAsk: function (q) { ask(q); } }),
-              composer,
+              h('div', null, composer, h(Disclaimer, { onWhy: function () { setSheet({ kind: 'why' }); } })),
               h('section', { className: 'brief', 'aria-label': 'Brief from the agent' },
                 h('div', { className: 'brief-head' },
                   h(Avatar, { className: 'brief-avatar' }),
@@ -349,8 +356,7 @@
                     h('span', { className: 'brief-text' }, b.text),
                     h(S.Icon, { name: 'chevronRight', size: 18 }));
                 })),
-              h(Photos),
-              h('p', { className: 'hero-note' }, 'A scripted agent: every reply was written by Theodore. It shows the steps it took and the notes it read, so you can check it.')))
+              h(Photos)))
         : h('main', { className: 'chat' },
             h('div', { className: 'chat-map' }, h(NoteMap, { compact: true, read: cited, onOpen: openDoc, hub: h(Avatar, { className: 'map-avatar' }) })),
             h('div', { className: 'log', ref: logRef, 'aria-live': 'polite' },
@@ -361,8 +367,7 @@
                     : h(AgentTurn, { key: m.id, msg: m, onOpen: openDoc, onAsk: ask, onPatch: patch });
                 }))),
             h('div', { className: 'dock' },
-              h('div', { className: 'dock-inner' }, composer,
-                h('p', { className: 'dock-note' }, 'Scripted agent · replies written by Theodore · ', h('button', { type: 'button', className: 'link-btn', onClick: function () { setSheet({ kind: 'why' }); } }, 'why an agent'))))),
+              h('div', { className: 'dock-inner' }, composer, h(Disclaimer, { onWhy: function () { setSheet({ kind: 'why' }); } })))),
 
       h('footer', { className: 'credit' }, 'Interface built on a Smartisan OS 3–style design system, rebuilt from SmartisanTech’s Apache-2.0 resources; not affiliated with Smartisan. ',
         h('a', { href: 'licenses/Apache-2.0-SmartisanTech.txt' }, 'License')),
