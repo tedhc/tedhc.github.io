@@ -1,0 +1,93 @@
+/* Smartisan OS 3 — generated from tokens.json */
+:root, [data-theme="light"] {
+  --page: #ececec;
+  --window-top: #fefefe;
+  --window-bottom: #ededed;
+  --card: #fcfcfc;
+  --hairline: #e8e8e8;
+  --titlebar-top: #fdfdfd;
+  --titlebar-bottom: #f0f0f0;
+  --titlebar-line: #cccccc;
+  --sheet: #f5f5f5;
+  --sheet-head-top: #ffffff;
+  --sheet-head-line: #e2e2e2;
+  --blue-top: #7c9eeb;
+  --blue: #5c85e5;
+  --blue-bottom: #4b73de;
+  --blue-edge: #2e52cd;
+  --blue-edge-bottom: #203fbc;
+  --press-top: #769cee;
+  --press-bottom: #466fe2;
+  --red-top: #ec7c74;
+  --red: #e65c53;
+  --red-bottom: #df4b43;
+  --red-edge: #cd2e28;
+  --red-edge-bottom: #be201b;
+  --gray-top: #c4c4c4;
+  --gray-bottom: #ababab;
+  --gray-edge: #979797;
+  --outline: rgba(0,0,0,0.12);
+  --ink: rgba(0,0,0,0.8);
+  --ink-title: rgba(0,0,0,0.6);
+  --ink-muted: rgba(0,0,0,0.5);
+  --ink-disabled: rgba(0,0,0,0.3);
+  --ink-header: rgba(0,0,0,0.3);
+  --on-accent: #ffffff;
+  --chip-fill: rgba(255,255,255,0.85);
+  --chip-edge: rgba(108,126,162,0.33);
+  --chip-ink: #54627d;
+  --chip-sel-top: #89b1ff;
+  --chip-sel-bottom: #5c90fb;
+  --chip-sel-edge: #466bb8;
+  --chip-punct: rgba(231,237,245,0.53);
+  --switch-light: #88abf4;
+  --switch-light-edge: #5b82ec;
+  --switch-well: #f9f9f9;
+  --knob-top: #ffffff;
+  --knob-bottom: #f0f0f0;
+  --knob-edge: #e0e0e0;
+  --scrim: rgba(0,0,0,0.4);
+  --hud-top: #f7f7f7;
+  --hud-bottom: #e3e3e3;
+  --shadow-group: 0 1px 3px rgba(0,0,0,0.2), 0 0 1px rgba(0,0,0,0.08);
+  --shadow-raised: 0 1px 1px rgba(0,0,0,0.17);
+  --shadow-emboss: inset 0 1px 0 rgba(255,255,255,0.46), 0 1px 0 rgba(255,255,255,0.45);
+  --shadow-gloss: inset 0 1px 0 rgba(255,255,255,0.25);
+  --shadow-knob: 0 1px 3px rgba(0,0,0,0.34);
+  --shadow-well: inset 0 1px 2px rgba(0,0,0,0.12);
+  --shadow-panel: 0 3px 8px rgba(0,0,0,0.1);
+  --shadow-text-accent: 0 -1px 0 rgba(0,0,0,0.15);
+}
+:root {
+  --space-3: 3px;
+  --space-6: 6px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-18: 18px;
+  --space-20: 20px;
+  --space-30: 30px;
+  --radius-chip: 3px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 9px;
+  --radius-pill: 999px;
+  --titlebar-h: 51px;
+  --bar-button-h: 32px;
+  --row-h: 60px;
+  --dialog-button-h: 47px;
+  --chip-h: 36px;
+  --switch-w: 63px;
+  --switch-h: 25px;
+  --knob: 24px;
+  --row-icon: 24px;
+  --font-sans: "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+}
+.titlebar-title { font-family: var(--font-sans); font-size: 20px; font-weight: 400; }
+.bar-button { font-family: var(--font-sans); font-size: 13.5px; font-weight: 400; }
+.row-title { font-family: var(--font-sans); font-size: 18px; font-weight: 400; }
+.row-summary { font-family: var(--font-sans); font-size: 13.5px; font-weight: 400; }
+.row-caption { font-family: var(--font-sans); font-size: 10px; font-weight: 400; }
+.section-header { font-family: var(--font-sans); font-size: 12px; font-weight: 400; }
+.dialog-item { font-family: var(--font-sans); font-size: 18px; font-weight: 400; }
+.chip { font-family: var(--font-sans); font-size: 15px; font-weight: 400; }
+.body { font-family: var(--font-sans); font-size: 15px; font-weight: 400; }
