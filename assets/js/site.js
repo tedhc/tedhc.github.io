@@ -56,7 +56,7 @@
 
   /* What the agent can answer; keys route a typed question here. */
   var INTENTS = [
-    { id: 'research', ask: 'What do you research?', keys: ['research', 'study', 'studies', 'hci', 'interaction', 'interface', 'focus', 'topic', 'work on'],
+    { id: 'research', ask: 'What do you research?', keys: ['research', 'study', 'studies', 'hci', 'interaction', 'interface', 'focus', 'topic', 'work on', 'joint cognitive', 'coordination'],
       sources: ['focus', 'gulf'],
       short: 'Theodore studies how the architecture of an interface shapes the quality of human–AI interaction. The work sits in HCI and design: human–AI coordination, joint cognitive systems, HCI theory and responsible design.',
       more: 'Governance is the reason the work matters to him, not the contribution; what he aims to add is in interface and interaction design. An early framework of his, the Gulf of Oversight, was written as a counterpart to Norman’s gulfs. He has since widened the question beyond supervising AI to interaction quality in general.' },
@@ -108,6 +108,12 @@
   }
   function now() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
 
+  /* ---- Personal settings: replace the placeholders with your own files ---- */
+  /* Avatar: a square image path such as 'assets/img/avatar.jpg'. Empty shows initials. */
+  var AVATAR = '';
+  /* Photos: { src: 'assets/img/photo-1.jpg', alt: 'what is in the photo' }. Empty slots show placeholders. */
+  var PHOTOS = [null, null, null, null];
+
   /* The agent speaks first: a short brief, each line opens a conversation. */
   var BRIEF = [
     { label: 'Now', text: 'Senior Analyst, Data and AI Ethics Research at Thomson Reuters, working on EU AI Act compliance', intent: 'tr' },
@@ -115,7 +121,53 @@
     { label: 'Next', text: 'PhD in Systems Design Engineering at Waterloo with Catherine Burns, from January 2027', intent: 'phd' }
   ];
 
+  /* Big Bang keywords on the welcome screen. */
+  var KEYWORDS = ['human–AI interaction', 'interface architecture', 'oversight', 'joint cognitive systems', 'Cognitive Work Analysis', 'CoCounsel', 'EU AI Act', 'Waterloo', 'Leica'];
+
   var seq = 1;
+  function cx() { return Array.prototype.filter.call(arguments, Boolean).join(' '); }
+
+  function Avatar(p) {
+    return h('span', { className: cx('smt-msg-avatar', 'avatar', p.className), 'aria-hidden': 'true' },
+      AVATAR ? h('img', { src: AVATAR, alt: '' }) : 'TC');
+  }
+
+  /* Note cloud: the agent is the hub; its notes float around it as words of different weights.
+     Read notes light up and draw a line to the hub. Positions are hand-placed on a 760 x 260 field. */
+  var MAP_W = 760, MAP_H = 260, HUB = { x: 380, y: 222 };
+  var CLOUD = {
+    focus:    { x: 232, y: 84,  w: 1.00, r: -3 },
+    gulf:     { x: 566, y: 70,  w: 0.94, r: 2 },
+    tr:       { x: 626, y: 160, w: 0.80, r: 0 },
+    path:     { x: 120, y: 168, w: 0.72, r: 4 },
+    pubs:     { x: 410, y: 138, w: 0.66, r: -2 },
+    priority: { x: 300, y: 22,  w: 0.60, r: 0 },
+    about:    { x: 96,  y: 46,  w: 0.55, r: -5 },
+    photo:    { x: 664, y: 240, w: 0.50, r: 3 },
+    contact:  { x: 86,  y: 240, w: 0.48, r: 0 }
+  };
+  var NODES = DOCS.map(function (d, i) {
+    var c = CLOUD[d.id];
+    return { id: d.id, title: d.title, x: c.x, y: c.y, w: c.w, r: c.r, i: i };
+  });
+  function NoteMap(p) {
+    var read = p.read || [];
+    return h('div', { className: cx('map', p.compact && 'is-compact', read.length && 'has-read') },
+      h('svg', { className: 'map-lines', viewBox: '0 0 ' + MAP_W + ' ' + MAP_H, preserveAspectRatio: 'none', 'aria-hidden': 'true' },
+        NODES.filter(function (n) { return read.indexOf(n.id) >= 0; }).map(function (n) {
+          var mx = (n.x + HUB.x) / 2 + (n.x < HUB.x ? -30 : 30), my = (n.y + HUB.y) / 2 + 20;
+          return h('path', { key: n.id, className: 'map-line', d: 'M' + n.x + ' ' + n.y + ' Q' + mx + ' ' + my + ' ' + HUB.x + ' ' + HUB.y });
+        })),
+      NODES.map(function (n) {
+        var on = read.indexOf(n.id) >= 0;
+        return h('button', { key: n.id, type: 'button', className: cx('word', on && 'is-on'),
+          style: { left: (n.x / MAP_W * 100) + '%', top: (n.y / MAP_H * 100) + '%',
+            '--w': n.w, '--r': n.r + 'deg', '--d': (5 + (n.i % 4) * 1.3) + 's', '--delay': (-n.i * 0.9) + 's' },
+          onClick: function () { p.onOpen(n.id); }, 'aria-label': n.title + (on ? ' (read for this reply)' : '') },
+          h('span', { className: 'word-text' }, n.title));
+      }),
+      h('div', { className: 'map-hub', style: { left: (HUB.x / MAP_W * 100) + '%', top: (HUB.y / MAP_H * 100) + '%' } }, p.hub));
+  }
 
   function StepList(p) {
     var m = p.msg;
@@ -133,7 +185,7 @@
     var m = p.msg, done = m.revealed >= m.steps.length;
     var reads = m.steps.filter(function (s) { return s.doc; }).map(function (s) { return s.text; });
     var open = !done || m.showSteps;
-    return h('div', { className: cx('steps', open && 'is-open') },
+    return h('div', { className: 'steps' },
       h('button', { type: 'button', className: 'steps-toggle', 'aria-expanded': open ? 'true' : 'false', disabled: !done,
         onClick: function () { p.onPatch(m.id, { showSteps: !m.showSteps }); } },
         done ? null : h('span', { className: 'smt-spinner steps-spin', 'aria-hidden': 'true' }),
@@ -149,11 +201,8 @@
       }));
   }
 
-  function cx() { return Array.prototype.filter.call(arguments, Boolean).join(' '); }
-
   function AgentTurn(p) {
-    var m = p.msg;
-    var body;
+    var m = p.msg, body;
     if (m.kind === 'miss') {
       body = [
         h('p', { key: 'a' }, 'I can only answer from the notes Theodore gave me, and none of them cover “' + m.question + '”. Here’s what I can answer:'),
@@ -179,8 +228,30 @@
       ];
     }
     return h('div', { className: 'turn turn-agent' },
-      h('span', { className: 'smt-msg-avatar turn-avatar', 'aria-hidden': 'true' }, 'TC'),
+      h(Avatar, { className: 'turn-avatar' }),
       h('div', { className: 'turn-body' }, body));
+  }
+
+  function Photos() {
+    return h('section', { className: 'photos', 'aria-label': 'Photographs' },
+      h('div', { className: 'photos-head' }, h('span', null, 'Through the viewfinder'), h('span', { className: 'photos-sub' }, 'Leica Q3 43 · M6 · Minilux')),
+      h('div', { className: 'photos-row' },
+        PHOTOS.map(function (ph, i) {
+          return ph
+            ? h('figure', { key: i, className: 'photo' }, h('img', { src: ph.src, alt: ph.alt || '', loading: 'lazy' }))
+            : h('div', { key: i, className: 'photo is-empty' }, '[Your photo]');
+        })));
+  }
+
+  function KeywordBang(p) {
+    var st = useState([]), sel = st[0];
+    var words = sel.map(function (i) { return KEYWORDS[i]; });
+    return h('section', { className: 'bang', 'aria-label': 'Ask by keyword' },
+      h(S.BigBang, { className: 'bang-chips', 'aria-label': 'Research keywords', tokens: KEYWORDS, selected: sel, onSelect: function (idx) { st[1](idx); } }),
+      h('div', { className: 'bang-action' },
+        sel.length
+          ? h(S.Button, { variant: 'primary', icon: 'send', onClick: function () { p.onAsk('Tell me about ' + words.join(' and ')); st[1]([]); } }, 'Ask about ' + words.join(' + '))
+          : h('span', { className: 'bang-hint' }, 'Tap a keyword, or a few, then ask')));
   }
 
   function App() {
@@ -204,7 +275,7 @@
       setMsgs(function (l) { return l.concat([u, { id: aid, role: 'agent', intent: it.id, steps: steps, revealed: REDUCED ? steps.length : 0, detail: false, clarify: false, showSteps: false, time: t }]); });
       if (REDUCED) { it.sources.forEach(cite); return; }
       steps.forEach(function (s, i) {
-        setTimeout(function () { patch(aid, { revealed: i + 1 }); if (s.doc) cite(s.doc); }, 500 * (i + 1));
+        setTimeout(function () { patch(aid, { revealed: i + 1 }); if (s.doc) cite(s.doc); }, 550 * (i + 1));
       });
     }
     function openDoc(id) { setSheet({ kind: 'doc', id: id }); }
@@ -217,12 +288,12 @@
       h(S.Composer, { value: text, onChange: setText, onSend: function (t) { ask(t); setText(''); },
         placeholder: 'Ask about Theodore’s research…', label: 'Your question', sendLabel: 'Send' }));
 
-    return h('div', { className: cx('app', empty ? 'is-empty' : 'is-chat') },
+    return h('div', { className: cx('app smt-page', empty ? 'is-empty' : 'is-chat') },
       h('header', { className: 'top' },
         h('div', { className: 'top-side' },
           empty ? null : h(S.Button, { icon: 'add', 'aria-label': 'New conversation', onClick: reset })),
-        empty ? h('span') : h('div', { className: 'top-id' },
-          h('span', { className: 'smt-msg-avatar top-avatar', 'aria-hidden': 'true' }, 'TC'),
+        empty ? h('span', { className: 'top-title' }, 'Theodore Cheng') : h('div', { className: 'top-id' },
+          h(Avatar, { className: 'top-avatar' }),
           h('span', { className: 'top-name' }, 'Theodore Cheng')),
         h('div', { className: 'top-side top-right' },
           h(S.Popover, { align: 'end', trigger: h(S.Button, { icon: 'more', 'aria-label': 'More' }),
@@ -233,14 +304,18 @@
             ] }))),
 
       empty
-        ? h('main', { className: 'hero' },
-            h('div', { className: 'hero-inner' },
-              h('span', { className: 'smt-msg-avatar hero-avatar', 'aria-hidden': 'true' }, 'TC'),
+        ? h('main', { className: 'home' },
+            h('div', { className: 'hero' },
+              h(NoteMap, { read: [], onOpen: openDoc, hub: h(Avatar, { className: 'hero-avatar' }) }),
+              h('p', { className: 'map-caption' }, 'Each word is a note the agent can read. Tap one to open it.'),
               h('h1', { className: 'hero-name' }, 'Theodore Cheng'),
-              h('p', { className: 'hero-lead' }, 'Researcher and designer in Toronto. Ask my agent about my research and work.'),
+              h('p', { className: 'hero-lead' }, 'Researcher and designer in Toronto. My agent answers from the notes around it, and shows you which ones it read.')),
+            h('div', { className: 'column' },
+              h(KeywordBang, { onAsk: function (q) { ask(q); } }),
+              composer,
               h('section', { className: 'brief', 'aria-label': 'Brief from the agent' },
                 h('div', { className: 'brief-head' },
-                  h('span', { className: 'smt-msg-avatar brief-avatar', 'aria-hidden': 'true' }, 'TC'),
+                  h(Avatar, { className: 'brief-avatar' }),
                   h('span', null, 'The agent’s brief'),
                   h('span', { className: 'brief-time' }, 'Updated Dec 2026')),
                 BRIEF.map(function (b) {
@@ -250,10 +325,10 @@
                     h('span', { className: 'brief-text' }, b.text),
                     h(S.Icon, { name: 'chevronRight', size: 18 }));
                 })),
-              composer,
-              h(Choices, { center: true, label: 'Suggested questions', items: ['gulf', 'path', 'pubs', 'contact'].map(intent), onPick: function (it) { ask(it.ask, it.id); } }),
-              h('p', { className: 'hero-note' }, 'A scripted agent: every reply was written by Theodore, and it shows the steps it took and the notes it read so you can check it.')))
+              h(Photos),
+              h('p', { className: 'hero-note' }, 'A scripted agent: every reply was written by Theodore. It shows the steps it took and the notes it read, so you can check it.')))
         : h('main', { className: 'chat' },
+            h('div', { className: 'chat-map' }, h(NoteMap, { compact: true, read: cited, onOpen: openDoc, hub: h(Avatar, { className: 'map-avatar' }) })),
             h('div', { className: 'log', ref: logRef, 'aria-live': 'polite' },
               h('div', { className: 'log-inner' },
                 msgs.map(function (m) {
@@ -261,8 +336,9 @@
                     ? h(S.MessageBubble, { key: m.id, from: 'out' }, m.text)
                     : h(AgentTurn, { key: m.id, msg: m, onOpen: openDoc, onAsk: ask, onPatch: patch });
                 }))),
-            h('div', { className: 'dock' }, composer,
-              h('p', { className: 'dock-note' }, 'Scripted agent · replies written by Theodore · ', h('button', { type: 'button', className: 'link-btn', onClick: function () { setSheet({ kind: 'why' }); } }, 'why an agent')))),
+            h('div', { className: 'dock' },
+              h('div', { className: 'dock-inner' }, composer,
+                h('p', { className: 'dock-note' }, 'Scripted agent · replies written by Theodore · ', h('button', { type: 'button', className: 'link-btn', onClick: function () { setSheet({ kind: 'why' }); } }, 'why an agent'))))),
 
       h('footer', { className: 'credit' }, 'Interface built on a Smartisan OS 3–style design system, rebuilt from SmartisanTech’s Apache-2.0 resources; not affiliated with Smartisan. ',
         h('a', { href: 'licenses/Apache-2.0-SmartisanTech.txt' }, 'License')),
@@ -275,7 +351,7 @@
       sheet && sheet.kind === 'why' ? h(S.BottomSheet, { title: 'Why this site is an agent', onClose: close },
         h('div', { className: 'doc' },
           h('p', null, 'Nothing here is generated. The replies were written in advance, and the agent picks one by matching your words.'),
-          h('p', null, 'The interface is the point. Every reply lists the steps the agent took and the notes it read, each note can be opened and checked, and you can ask for more or less detail or tell it that it misunderstood.'),
+          h('p', null, 'The interface is the point. The notes the agent can read sit around it on the map, and the ones it reads light up and connect. Every reply lists its steps, each note can be opened and checked, and you can ask for more or less detail or tell it that it misunderstood.'),
           h('p', null, 'How much a person can see, check and correct is the kind of question my research asks about human–AI interaction.'))) : null);
   }
 
