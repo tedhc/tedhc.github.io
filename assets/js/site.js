@@ -431,7 +431,7 @@
 
       openD ? h(S.BottomSheet, { title: openD.title, onClose: close },
         h('div', { className: 'doc' },
-          h('p', { className: 'doc-kicker' }, cited.indexOf(openD.id) >= 0 ? 'The agent read this note for its last reply.' : 'The agent did not use this note in its last reply.'),
+          h('p', { className: 'doc-kicker' }, empty ? 'One of the notes the agent can read.' : cited.indexOf(openD.id) >= 0 ? 'The agent read this note for its last reply.' : 'The agent did not use this note in its last reply.'),
           openD.body.map(function (t, i) { return h('p', { key: i }, t); }))) : null,
 
       sheet && sheet.kind === 'why' ? h(S.BottomSheet, { title: 'Why this site is an agent', onClose: close },

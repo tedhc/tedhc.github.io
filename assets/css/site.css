@@ -189,3 +189,26 @@ a.smt-btn { text-decoration: none; }
 
 /* Nonsense replies to typed messages */
 .gib { font-style: italic; color: var(--ink-title); letter-spacing: 0.01em; }
+
+/* ---- Detail pass: hit areas, wrapping, rhythm ---- */
+/* Bigger hit areas without changing how things look */
+.word { padding: 8px; }
+.source { padding: 6px 0; margin: -6px 0; }
+.link-btn, .credit a { padding: 6px 2px; margin: -6px -2px; }
+.choice { min-height: 34px; }
+.steps-toggle { min-height: 30px; max-width: 100%; box-sizing: border-box; }
+.steps-toggle > span:not(.smt-spinner) { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Menu items stay on one line */
+.smt-pop { min-width: 240px; }
+.smt-pop-item span { white-space: nowrap; }
+/* Sheets clear the phone's home indicator */
+.smt-bsheet-body { padding-bottom: calc(var(--space-12) + env(safe-area-inset-bottom, 0px)); }
+.dock-inner { padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 700px) {
+  .photo { aspect-ratio: 1 / 1; }
+  .steer .smt-btn { height: 36px; }
+}
+@media (max-width: 600px) {
+  /* The title bar already shows the avatar; give replies the full width */
+  .turn-avatar { display: none; }
+}
