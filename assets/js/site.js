@@ -249,7 +249,7 @@
     if (m.kind === 'gib') {
       body = m.ready ? [
         h('p', { key: 'g', className: 'gib' }, m.text),
-        h('p', { key: 'n' }, 'That was gibberish, on purpose. There’s no AI behind this box, so I can’t read what you type. I can only pick from answers Theodore wrote. Try one of these:'),
+        h('p', { key: 'n' }, 'That was gibberish, on purpose. There’s no AI behind this box: I only recognise a few topics Theodore wrote answers for, and this wasn’t one of them. Try one of these:'),
         h(Choices, { key: 'c', label: 'Questions I can answer', items: INTENTS.slice(0, 6), onPick: function (it) { p.onAsk(it.ask, it.id); } })
       ] : [h('span', { key: 't', className: 'typing', role: 'img', 'aria-label': 'Typing' }, h('i'), h('i'), h('i'))];
       return h('div', { className: 'turn turn-agent' }, h(Avatar, { className: 'turn-avatar' }), h('div', { className: 'turn-body' }, body));
@@ -373,7 +373,7 @@
     }
 
     var composer = h('div', { className: 'composer-card' },
-      h(S.Composer, { value: text, onChange: setText, onSend: function (t) { babble(t); setText(''); },
+      h(S.Composer, { value: text, onChange: setText, onSend: function (t) { if (route(t)) ask(t); else babble(t); setText(''); },
         placeholder: 'Ask me anything…', label: 'Your message', sendLabel: 'Send' }));
 
     return h('div', { className: cx('app smt-page', empty ? 'is-empty' : 'is-chat') },
@@ -436,7 +436,7 @@
 
       sheet && sheet.kind === 'why' ? h(S.BottomSheet, { title: 'Why this site is an agent', onClose: close },
         h('div', { className: 'doc' },
-          h('p', null, 'Nothing here is generated. The replies were written in advance: you pick a question, and the agent shows how it put the answer together. Anything you type gets cheerful nonsense back, because nothing here can read it.'),
+          h('p', null, 'Nothing here is generated. The replies were written in advance: if your words match a topic Theodore wrote about, the agent shows how it put that answer together. Anything else gets cheerful nonsense back, because nothing here can actually read it.'),
           h('p', null, 'The interface is the point. The notes the agent can read sit around it on the map, and the ones it reads light up and connect. Every reply lists its steps, each note can be opened and checked, and you can ask for more or less detail or tell it that it misunderstood.'),
           h('p', null, 'How much a person can see, check and correct is the kind of question my research asks about human–AI interaction.'))) : null);
   }
