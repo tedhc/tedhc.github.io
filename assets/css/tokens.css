@@ -73,6 +73,29 @@
   --tag-yellow-ink: #7a5a00;
   --badge: #e6574d;
   --badge-edge: #cf1e17;
+  --dialog-frame: #ffffff;
+  --dialog-edge: rgba(0,0,0,0.14);
+  --toast-top: #fff7de;
+  --toast-bottom: #fdf0cd;
+  --toast-edge: rgba(147,73,0,0.52);
+  --toast-ink: #5e3f14;
+  --toast-dark-top: #3e3e3e;
+  --toast-dark-bottom: #313131;
+  --track: rgba(0,0,0,0.07);
+  --track-fill-top: #77a0ff;
+  --track-fill-bottom: #6f99ff;
+  --track-fill-edge: #4a72f1;
+  --thumb-bottom: #fafafa;
+  --spinner-track: rgba(174,178,187,0.38);
+  --spinner-arc: #b6bbc6;
+  --wheel: #fdfdfd;
+  --wheel-shade: #c7c7c9;
+  --wheel-line: #d9d9d9;
+  --wheel-lens: #f6f6f6;
+  --avatar-fill: #7890c3;
+  --float-slate: #7e879e;
+  --float-slate-ring: #e9edf0;
+  --select-check: #5c89f2;
   --shadow-group: 0 1px 3px rgba(0,0,0,0.2), 0 0 1px rgba(0,0,0,0.08);
   --shadow-raised: 0 1px 1px rgba(0,0,0,0.17);
   --shadow-emboss: inset 0 1px 0 rgba(255,255,255,0.46), 0 1px 0 rgba(255,255,255,0.45);
@@ -82,6 +105,11 @@
   --shadow-panel: 0 3px 8px rgba(0,0,0,0.1);
   --shadow-text-accent: 0 -1px 0 rgba(0,0,0,0.15);
   --shadow-pop: 0 4px 16px rgba(0,0,0,0.18), 0 0 1px rgba(0,0,0,0.25);
+  --shadow-dialog: 0 2px 8px rgba(0,0,0,0.2);
+  --shadow-thumb: 0 2px 5px rgba(0,0,0,0.24), 0 0 1px rgba(0,0,0,0.2);
+  --shadow-toast: 0 3px 10px rgba(0,0,0,0.1);
+  --shadow-float: 0 2px 5px rgba(0,0,0,0.2);
+  --shadow-menu: 0 6px 20px rgba(0,0,0,0.07);
 }
 :root {
   --space-3: 3px;
@@ -91,12 +119,6 @@
   --space-18: 18px;
   --space-20: 20px;
   --space-30: 30px;
-  --radius-chip: 3px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-bubble: 7px;
-  --radius-lg: 9px;
-  --radius-pill: 999px;
   --titlebar-h: 51px;
   --bar-button-h: 32px;
   --row-h: 60px;
@@ -106,6 +128,19 @@
   --switch-h: 25px;
   --knob: 24px;
   --row-icon: 24px;
+  --slider-track-h: 6px;
+  --slider-thumb: 18px;
+  --wheel-h: 207px;
+  --wheel-row-h: 47px;
+  --float-h: 34px;
+  --radius-chip: 3px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-bubble: 7px;
+  --radius-lg: 9px;
+  --radius-pill: 999px;
+  --radius-toast: 5px;
+  --radius-dialog: 10px;
   --font-sans: "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
 }
 .titlebar-title { font-family: var(--font-sans); font-size: 20px; font-weight: 400; }

@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"Smt","components":[{"name":"TitleBar"},{"name":"Button"},{"name":"ListGroup"},{"name":"ListRow"},{"name":"Switch"},{"name":"MenuDialog"},{"name":"SearchBar"},{"name":"BigBang"},{"name":"ProgressDialog"},{"name":"Icon"},{"name":"Checkbox"},{"name":"TextField"},{"name":"BottomSheet"},{"name":"Tag"},{"name":"Badge"},{"name":"Popover"},{"name":"Tabs"},{"name":"EmptyState"},{"name":"FindBar"},{"name":"MessageBubble"},{"name":"Composer"}]} */
+/* @ds-bundle: {"format":4,"namespace":"Smt","components":[{"name":"TitleBar"},{"name":"Button"},{"name":"ListGroup"},{"name":"ListRow"},{"name":"Switch"},{"name":"MenuDialog"},{"name":"SearchBar"},{"name":"BigBang"},{"name":"ProgressDialog"},{"name":"Icon"},{"name":"Checkbox"},{"name":"TextField"},{"name":"BottomSheet"},{"name":"Tag"},{"name":"Badge"},{"name":"Popover"},{"name":"Tabs"},{"name":"EmptyState"},{"name":"FindBar"},{"name":"MessageBubble"},{"name":"Composer"},{"name":"Avatar"},{"name":"StatusLine"},{"name":"Spinner"},{"name":"Disclosure"},{"name":"SourceList"},{"name":"FloatingButton"},{"name":"PhotoStrip"},{"name":"AlertDialog"},{"name":"Toast"},{"name":"Slider"},{"name":"ProgressBar"},{"name":"Picker"},{"name":"Select"},{"name":"Tooltip"}]} */
 (function () {
   var React = window.React;
   var h = React.createElement;
@@ -138,7 +138,18 @@
     chevronUp: 'M6 15l6-6 6 6',
     chevronDown: 'M6 9l6 6 6-6',
     doc: 'M6 3h9l4 4v14H6V3zM14 3v5h5M9 13h7M9 17h5',
-    steps: 'M5 5h.01M5 12h.01M5 19h.01M9 5h10M9 12h10M9 19h10'
+    steps: 'M5 5h.01M5 12h.01M5 19h.01M9 5h10M9 12h10M9 19h10',
+    mail: 'M4 6h16v12H4V6zM4.5 6.5L12 13l7.5-6.5',
+    external: 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
+    copy: 'M9 8h10v12H9V8zM15 8V4H5v12h4',
+    download: 'M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14',
+    photo: 'M4 5h16v14H4V5zM4 16l4.5-4.5L12 15l3-3 5 5M8.5 9h.01',
+    calendar: 'M4 6h16v14H4V6zM4 10.5h16M8 3.5v4M16 3.5v4',
+    person: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.5 20c.9-3.4 3.8-5.4 7.5-5.4s6.6 2 7.5 5.4',
+    clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.5 2',
+    refresh: 'M19 12a7 7 0 1 1-2.05-4.95M19 4v4h-4',
+    thumbUp: 'M4 11h3v9H4v-9zM7 11l4-7c1.4 0 2.5 1.1 2.5 2.5V10h4.7a1.5 1.5 0 0 1 1.5 1.8l-1.3 6.9a1.6 1.6 0 0 1-1.6 1.3H7',
+    thumbDown: 'M4 13h3V4H4v9zM7 13l4 7c1.4 0 2.5-1.1 2.5-2.5V14h4.7a1.5 1.5 0 0 0 1.5-1.8l-1.3-6.9A1.6 1.6 0 0 0 16.8 4H7'
   };
   function Icon(p) {
     var d = ICONS[p.name] || '';
@@ -287,10 +298,246 @@
       h(Button, { type: 'submit', variant: 'primary', icon: 'send', 'aria-label': p.sendLabel || 'Send', disabled: p.disabled || !val.trim() }));
   }
 
+
+  /* ---------- Additions, December 2026: site pieces and the remaining base controls ---------- */
+  var uidSeq = 0;
+  function useId(prefix) {
+    var r = React.useRef(null);
+    if (!r.current) r.current = prefix + (++uidSeq);
+    return r.current;
+  }
+
+  function Avatar(p) {
+    var size = p.size || 'md';
+    var inner = p.src ? h('img', { src: p.src, alt: '' })
+      : p.initials ? p.initials
+      : h('span', { className: 'smt-avatar-default' });
+    return h('span', {
+      className: cx('smt-avatar', size !== 'md' && 'smt-avatar-' + size, p.ring && 'has-ring', p.pinging && 'is-pinging', p.className),
+      role: p.name ? 'img' : undefined, 'aria-label': p.name, 'aria-hidden': p.name ? undefined : 'true'
+    }, inner);
+  }
+
+  function StatusLine(p) {
+    var state = p.state || 'idle';
+    return h('span', { className: cx('smt-status', 'is-' + state, p.className), role: 'status' },
+      h('i', { className: 'smt-status-light', 'aria-hidden': 'true' }),
+      h('span', { className: 'smt-status-text' }, p.children));
+  }
+
+  function Spinner(p) {
+    var size = p.size || 'md';
+    var ring = h('span', { className: cx('smt-ring', size !== 'md' && 'smt-ring-' + size, !p.children && p.className), 'aria-hidden': 'true' });
+    if (!p.children) return ring;
+    return h('span', { className: cx('smt-ring-wrap', p.className), role: 'status' }, ring, h('span', null, p.children));
+  }
+
+  function Disclosure(p) {
+    var controlled = p.open != null;
+    var st = React.useState(!!p.defaultOpen);
+    var open = p.busy ? true : (controlled ? !!p.open : st[0]);
+    var id = useId('smt-disc-');
+    function toggle() { if (!controlled) st[1](!open); if (p.onToggle) p.onToggle(!open); }
+    return h('div', { className: cx('smt-disc', p.className) },
+      h('button', { type: 'button', className: 'smt-disc-toggle', 'aria-expanded': open ? 'true' : 'false', 'aria-controls': id, disabled: !!p.busy, onClick: toggle },
+        p.busy ? h('span', { className: 'smt-ring smt-ring-sm', 'aria-hidden': 'true' }) : null,
+        h('span', { className: 'smt-disc-label' }, p.label),
+        p.busy ? null : h(Icon, { name: open ? 'chevronUp' : 'chevronDown', size: 16 })),
+      open ? h('div', { className: 'smt-disc-panel', id: id }, p.children) : null);
+  }
+
+  function SourceList(p) {
+    var items = p.items || [];
+    return h('div', { className: cx('smt-sources', p.className) },
+      p.label === null ? null : h('span', { className: 'smt-sources-label' }, p.label || '来源'),
+      items.map(function (it) {
+        return h('button', { key: it.id, type: 'button', className: 'smt-source', onClick: function () { if (p.onOpen) p.onOpen(it.id); } },
+          h(Tag, { tone: 'blue' }, it.icon ? h(Icon, { name: it.icon, size: 14 }) : null, it.label));
+      }));
+  }
+
+  function FloatingButton(p) {
+    var tone = p.tone || 'light', size = p.size || 'md';
+    var rest = Object.assign({}, p);
+    ['tone', 'size', 'icon', 'className', 'children', 'href'].forEach(function (k) { delete rest[k]; });
+    var hasLabel = p.children != null && p.children !== false;
+    var cls = cx('smt-fab', tone === 'slate' && 'smt-fab-slate', size !== 'md' && 'smt-fab-' + size, hasLabel && 'has-label', p.icon && 'has-icon', p.className);
+    var kids = [p.icon ? h(Icon, { key: 'i', name: p.icon, size: size === 'sm' ? 16 : 20 }) : null, hasLabel ? h('span', { key: 't' }, p.children) : null];
+    if (p.href) return h('a', Object.assign({ href: p.href }, rest, { className: cls }), kids);
+    return h('button', Object.assign({ type: 'button' }, rest, { className: cls }), kids);
+  }
+
+  function PhotoStrip(p) {
+    var photos = p.photos || [];
+    var cols = p.columns || photos.length || 4;
+    return h('section', { className: cx('smt-photos', p.className), 'aria-label': p['aria-label'] || (typeof p.title === 'string' ? p.title : undefined) },
+      p.title || p.subtitle ? h('div', { className: 'smt-photos-head' },
+        h('span', null, p.title), p.subtitle ? h('span', { className: 'smt-photos-sub' }, p.subtitle) : null) : null,
+      h('div', { className: 'smt-photos-row', style: { '--smt-photo-cols': cols } },
+        photos.map(function (ph, i) {
+          return ph && ph.src
+            ? h('figure', { key: i, className: 'smt-photo' }, h('img', { src: ph.src, alt: ph.alt || '', loading: 'lazy' }))
+            : h('figure', { key: i, className: 'smt-photo is-empty' }, h(Icon, { name: 'photo', size: 24 }), p.emptyLabel ? h('span', null, p.emptyLabel) : null);
+        })));
+  }
+
+  function AlertDialog(p) {
+    var tid = useId('smt-alert-t-'), bid = useId('smt-alert-b-');
+    if (p.open === false) return null;
+    var box = h('div', { className: cx('smt-alert', p.className), role: 'alertdialog', 'aria-modal': p.inline ? undefined : 'true', 'aria-labelledby': p.title ? tid : undefined, 'aria-describedby': p.children ? bid : undefined },
+      h('div', { className: 'smt-alert-inner' },
+        p.title ? h('h2', { className: 'smt-alert-title', id: tid }, p.title) : null,
+        p.children ? h('div', { className: 'smt-alert-body', id: bid }, p.children) : null,
+        h('div', { className: 'smt-alert-actions' },
+          p.cancelLabel === null ? null : h(Button, { block: true, onClick: p.onCancel, autoFocus: !p.inline && !!p.danger }, p.cancelLabel || '取消'),
+          h(Button, { block: true, variant: p.danger ? 'danger' : 'primary', onClick: p.onConfirm, autoFocus: !p.inline && !(p.danger && p.cancelLabel !== null) }, p.confirmLabel || '确定'))));
+    if (p.inline) return box;
+    return h('div', { className: 'smt-alert-scrim', onKeyDown: function (e) { if (e.key === 'Escape' && p.onCancel) p.onCancel(); } }, box);
+  }
+
+  function Toast(p) {
+    var tone = p.tone || 'note';
+    React.useEffect(function () {
+      if (p.open === false || !p.duration || !p.onClose) return;
+      var t = setTimeout(p.onClose, p.duration);
+      return function () { clearTimeout(t); };
+    }, [p.open, p.duration, p.children]);
+    if (p.open === false) return null;
+    var toast = h('div', { className: cx('smt-toast', tone !== 'note' && 'smt-toast-' + tone, p.className), role: 'status', 'aria-live': 'polite' },
+      h('span', null, p.children),
+      p.onClose && p.closable ? h('button', { type: 'button', className: 'smt-toast-close', 'aria-label': p.closeLabel || '关闭', onClick: p.onClose }, h(Icon, { name: 'close', size: 14 })) : null);
+    if (p.inline) return toast;
+    return h('div', { className: 'smt-toast-host' }, toast);
+  }
+
+  function Slider(p) {
+    var min = p.min != null ? p.min : 0, max = p.max != null ? p.max : 100;
+    var controlled = p.value != null;
+    var st = React.useState(p.defaultValue != null ? p.defaultValue : min);
+    var val = controlled ? p.value : st[0];
+    var pct = max > min ? Math.max(0, Math.min(100, (val - min) / (max - min) * 100)) : 0;
+    /* The fill ends under the centre of the 18px thumb */
+    var fill = 'calc(' + pct + '% + ' + ((50 - pct) * 0.18).toFixed(2) + 'px)';
+    return h('span', { className: cx('smt-slider', p.className), style: { '--smt-fill': fill } },
+      h('input', { type: 'range', min: min, max: max, step: p.step || 1, value: val, disabled: p.disabled, 'aria-label': p['aria-label'], 'aria-valuetext': p.valueText,
+        onChange: function (e) { var v = Number(e.target.value); if (!controlled) st[1](v); if (p.onChange) p.onChange(v); } }));
+  }
+
+  function ProgressBar(p) {
+    var indeterminate = p.value == null;
+    var max = p.max || 100;
+    var pct = indeterminate ? 0 : Math.max(0, Math.min(100, p.value / max * 100));
+    var bar = h('div', { className: cx('smt-progress', indeterminate && 'is-indeterminate', !p.showValue && p.className), role: 'progressbar', 'aria-label': p['aria-label'],
+      'aria-valuemin': indeterminate ? undefined : 0, 'aria-valuemax': indeterminate ? undefined : max, 'aria-valuenow': indeterminate ? undefined : p.value },
+      h('div', { className: 'smt-progress-fill', style: indeterminate ? undefined : { width: pct + '%' } }));
+    if (!p.showValue || indeterminate) return bar;
+    return h('div', { className: cx('smt-progress-wrap', p.className) }, bar, h('span', { className: 'smt-progress-value' }, Math.round(pct) + '%'));
+  }
+
+  var WHEEL_ROW = 47;
+  function PickerColumn(p) {
+    var ref = React.useRef(null), timer = React.useRef(null);
+    var opts = p.options, base = useId('smt-wheel-');
+    var idx = 0;
+    for (var i = 0; i < opts.length; i++) if (opts[i].value === p.value) { idx = i; break; }
+    React.useEffect(function () {
+      var el = ref.current;
+      if (el && Math.abs(el.scrollTop - idx * WHEEL_ROW) > 1) el.scrollTop = idx * WHEEL_ROW;
+    }, [idx]);
+    React.useEffect(function () { return function () { clearTimeout(timer.current); }; }, []);
+    function pick(i) { i = Math.max(0, Math.min(opts.length - 1, i)); if (i !== idx && p.onChange) p.onChange(opts[i].value); }
+    function onScroll() {
+      clearTimeout(timer.current);
+      timer.current = setTimeout(function () { var el = ref.current; if (el) pick(Math.round(el.scrollTop / WHEEL_ROW)); }, 120);
+    }
+    function onKey(e) {
+      var to = e.key === 'ArrowDown' ? idx + 1 : e.key === 'ArrowUp' ? idx - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? opts.length - 1 : null;
+      if (to != null) { e.preventDefault(); pick(to); }
+    }
+    return h('div', { ref: ref, className: 'smt-picker-col', role: 'listbox', tabIndex: 0, 'aria-label': p.label, 'aria-activedescendant': base + '-' + idx, onScroll: onScroll, onKeyDown: onKey },
+      opts.map(function (o, i) {
+        return h('div', { key: i, id: base + '-' + i, role: 'option', 'aria-selected': i === idx ? 'true' : 'false', className: 'smt-picker-item', onClick: function () { pick(i); } }, o.label);
+      }));
+  }
+  function normOptions(list) {
+    return (list || []).map(function (o) { return o != null && typeof o === 'object' ? o : { value: o, label: String(o) }; });
+  }
+  function Picker(p) {
+    var cols = p.columns || [];
+    var controlled = p.value != null;
+    var st = React.useState(p.defaultValue || {});
+    var val = controlled ? p.value : st[0];
+    return h('div', { className: cx('smt-picker', p.className), role: 'group', 'aria-label': p['aria-label'] },
+      cols.map(function (c) {
+        var opts = normOptions(c.options);
+        return h(PickerColumn, { key: c.id, label: c.label, options: opts, value: val[c.id] != null ? val[c.id] : (opts[0] && opts[0].value),
+          onChange: function (v) {
+            var next = Object.assign({}, val); next[c.id] = v;
+            if (!controlled) st[1](next);
+            if (p.onChange) p.onChange(next, c.id);
+          } });
+      }));
+  }
+
+  function Select(p) {
+    var opts = normOptions(p.options);
+    var controlled = p.value !== undefined;
+    var st = React.useState(p.defaultValue);
+    var val = controlled ? p.value : st[0];
+    var os = React.useState(false), open = os[0], setOpen = os[1];
+    var wrap = React.useRef(null), trig = React.useRef(null), menu = React.useRef(null);
+    var id = useId('smt-select-');
+    var cur = null;
+    opts.forEach(function (o) { if (o.value === val) cur = o; });
+    React.useEffect(function () {
+      if (!open) return;
+      function away(e) { if (wrap.current && !wrap.current.contains(e.target)) setOpen(false); }
+      document.addEventListener('mousedown', away);
+      var el = menu.current && (menu.current.querySelector('[aria-selected="true"]') || menu.current.querySelector('button:not(:disabled)'));
+      if (el) el.focus();
+      return function () { document.removeEventListener('mousedown', away); };
+    }, [open]);
+    function close(refocus) { setOpen(false); if (refocus && trig.current) trig.current.focus(); }
+    function choose(o) { if (!controlled) st[1](o.value); if (p.onChange) p.onChange(o.value); close(true); }
+    function onMenuKey(e) {
+      if (e.key === 'Escape') { e.preventDefault(); close(true); return; }
+      if (e.key === 'Tab') { setOpen(false); return; }
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Home' && e.key !== 'End') return;
+      e.preventDefault();
+      var list = Array.prototype.slice.call(menu.current.querySelectorAll('button:not(:disabled)'));
+      var at = list.indexOf(document.activeElement);
+      var to = e.key === 'Home' ? 0 : e.key === 'End' ? list.length - 1 : e.key === 'ArrowDown' ? Math.min(list.length - 1, at + 1) : Math.max(0, at - 1);
+      if (list[to]) list[to].focus();
+    }
+    return h('div', { className: cx('smt-select', p.className), ref: wrap },
+      p.label ? h('span', { className: 'smt-select-label', id: id + '-l' }, p.label) : null,
+      h('button', { type: 'button', ref: trig, className: cx('smt-select-trigger', !cur && 'is-empty'), disabled: p.disabled, 'aria-haspopup': 'listbox', 'aria-expanded': open ? 'true' : 'false',
+        'aria-labelledby': p.label ? id + '-l ' + id + '-v' : undefined, 'aria-label': p.label ? undefined : p['aria-label'],
+        onClick: function () { setOpen(!open); },
+        onKeyDown: function (e) { if (e.key === 'ArrowDown' && !open) { e.preventDefault(); setOpen(true); } } },
+        h('span', { className: 'smt-select-value', id: id + '-v' }, cur ? cur.label : (p.placeholder || '请选择')),
+        h(Icon, { name: 'chevronDown', size: 16 })),
+      open ? h('div', { className: 'smt-select-menu', role: 'listbox', ref: menu, onKeyDown: onMenuKey },
+        opts.map(function (o, i) {
+          return h('button', { key: i, type: 'button', role: 'option', 'aria-selected': o.value === val ? 'true' : 'false', className: 'smt-select-option', disabled: o.disabled, onClick: function () { choose(o); } },
+            h('span', null, o.label), h(Icon, { name: 'check', size: 18 }));
+        })) : null);
+  }
+
+  function Tooltip(p) {
+    var id = useId('smt-tip-');
+    var child = p.children && React.isValidElement(p.children) ? React.cloneElement(p.children, { 'aria-describedby': id }) : p.children;
+    return h('span', { className: cx('smt-tip-wrap', p.className) },
+      child,
+      h('span', { id: id, role: 'tooltip', className: cx('smt-tip', p.placement === 'bottom' && 'smt-tip-bottom', p.tone === 'dark' && 'smt-tip-dark', p.open && 'is-open') }, p.content));
+  }
+
   window.Smt = Object.assign(window.Smt || {}, {
     TitleBar: TitleBar, Button: Button, ListGroup: ListGroup, ListRow: ListRow, Switch: Switch,
     MenuDialog: MenuDialog, SearchBar: SearchBar, BigBang: BigBang, ProgressDialog: ProgressDialog,
     Icon: Icon, Checkbox: Checkbox, TextField: TextField, BottomSheet: BottomSheet, Tag: Tag, Badge: Badge,
-    Popover: Popover, Tabs: Tabs, EmptyState: EmptyState, FindBar: FindBar, MessageBubble: MessageBubble, Composer: Composer
+    Popover: Popover, Tabs: Tabs, EmptyState: EmptyState, FindBar: FindBar, MessageBubble: MessageBubble, Composer: Composer,
+    Avatar: Avatar, StatusLine: StatusLine, Spinner: Spinner, Disclosure: Disclosure, SourceList: SourceList, FloatingButton: FloatingButton,
+    PhotoStrip: PhotoStrip, AlertDialog: AlertDialog, Toast: Toast, Slider: Slider, ProgressBar: ProgressBar, Picker: Picker, Select: Select, Tooltip: Tooltip
   });
 })();

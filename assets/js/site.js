@@ -147,8 +147,7 @@
   function cx() { return Array.prototype.filter.call(arguments, Boolean).join(' '); }
 
   function Avatar(p) {
-    return h('span', { className: cx('smt-msg-avatar', 'avatar', p.className), 'aria-hidden': 'true' },
-      AVATAR ? h('img', { src: AVATAR, alt: '' }) : 'TC');
+    return h(S.Avatar, { src: AVATAR || undefined, initials: 'TC', size: p.size, ring: p.ring, pinging: p.pinging, className: p.className });
   }
 
   /* Note cloud: the agent is the hub; its notes float around it as words of different weights.
@@ -209,7 +208,7 @@
           onClick: function () { p.onOpen(n.id); }, 'aria-label': n.title + (on ? ' (read for this reply)' : '') },
           h('span', { className: 'word-text' }, n.title));
       }),
-      h('div', { className: cx('map-hub', read.length && 'is-receiving'), style: { left: (HUB.x / MAP_W * 100) + '%', top: (HUB.y / MAP_H * 100) + '%' } }, p.hub));
+      h('div', { className: 'map-hub', style: { left: (HUB.x / MAP_W * 100) + '%', top: (HUB.y / MAP_H * 100) + '%' } }, p.hub));
   }
 
   function StepList(p) {
@@ -227,14 +226,9 @@
   function Steps(p) {
     var m = p.msg, done = m.revealed >= m.steps.length;
     var reads = m.steps.filter(function (s) { return s.doc; }).map(function (s) { return s.text; });
-    var open = !done || m.showSteps;
-    return h('div', { className: 'steps' },
-      h('button', { type: 'button', className: 'steps-toggle', 'aria-expanded': open ? 'true' : 'false', disabled: !done,
-        onClick: function () { p.onPatch(m.id, { showSteps: !m.showSteps }); } },
-        done ? null : h('span', { className: 'smt-spinner steps-spin', 'aria-hidden': 'true' }),
-        h('span', null, done ? 'Read ' + reads.join(' and ') : 'Working…'),
-        done ? h(S.Icon, { name: open ? 'chevronUp' : 'chevronDown', size: 16 }) : null),
-      open ? h(StepList, { msg: m, onOpen: p.onOpen }) : null);
+    return h(S.Disclosure, { className: 'steps', label: done ? 'Read ' + reads.join(' and ') : 'Working…', busy: !done, open: !!m.showSteps,
+      onToggle: function (next) { p.onPatch(m.id, { showSteps: next }); } },
+      h(StepList, { msg: m, onOpen: p.onOpen }));
   }
 
   function Choices(p) {
@@ -264,11 +258,8 @@
       body = [
         h(Steps, { key: 's', msg: m, onOpen: p.onOpen, onPatch: p.onPatch }),
         done ? h('div', { key: 'a', className: 'answer' }, h('p', null, it.short), m.detail ? h('p', null, it.more) : null) : null,
-        done ? h('div', { key: 'src', className: 'sources' },
-          h('span', { className: 'sources-label' }, 'Sources'),
-          it.sources.map(function (id) {
-            return h('button', { key: id, type: 'button', className: 'source', onClick: function () { p.onOpen(id); } }, h(S.Tag, { tone: 'blue' }, doc(id).title));
-          })) : null,
+        done ? h(S.SourceList, { key: 'src', className: 'sources', label: 'Sources', onOpen: p.onOpen,
+          items: it.sources.map(function (id) { return { id: id, label: doc(id).title }; }) }) : null,
         done ? h('div', { key: 'st', className: 'steer', role: 'group', 'aria-label': 'Steer this reply' },
           h(S.Button, { onClick: function () { p.onPatch(m.id, { detail: !m.detail }); } }, m.detail ? 'Shorter' : 'More detail'),
           h(S.Button, { onClick: function () { p.onPatch(m.id, { clarify: !m.clarify }); } }, 'Not what I asked')) : null,
@@ -291,14 +282,8 @@
   }
 
   function Photos() {
-    return h('section', { className: 'photos', 'aria-label': 'Photographs' },
-      h('div', { className: 'photos-head' }, h('span', null, 'Through the viewfinder'), h('span', { className: 'photos-sub' }, 'Leica Q3 43 · M6 · Minilux')),
-      h('div', { className: 'photos-row' },
-        PHOTOS.map(function (ph, i) {
-          return ph
-            ? h('figure', { key: i, className: 'photo' }, h('img', { src: ph.src, alt: ph.alt || '', loading: 'lazy' }))
-            : h('div', { key: i, className: 'photo is-empty' }, '[Your photo]');
-        })));
+    return h(S.PhotoStrip, { 'aria-label': 'Photographs', title: 'Through the viewfinder', subtitle: 'Leica Q3 43 · M6 · Minilux',
+      photos: PHOTOS, emptyLabel: '[Your photo]' });
   }
 
   function KeywordBang(p) {
@@ -349,12 +334,12 @@
     var openD = sheet && sheet.kind === 'doc' ? doc(sheet.id) : null;
     var empty = msgs.length === 0;
 
-    var more = h(S.Popover, { align: 'end', trigger: h(S.Button, { icon: 'more', 'aria-label': 'More' }),
+    function moreMenu(trigger) { return h(S.Popover, { align: 'end', trigger: trigger,
       items: [
         { label: 'Why this site is an agent', icon: 'info', onClick: function () { setSheet({ kind: 'why' }); } },
-        { label: 'Email Theodore', icon: 'send', onClick: function () { location.href = 'mailto:' + EMAIL; } },
+        { label: 'Email Theodore', icon: 'mail', onClick: function () { location.href = 'mailto:' + EMAIL; } },
         { label: 'Start over', icon: 'trash', onClick: reset }
-      ] });
+      ] }); }
 
     /* What the agent is doing right now, for the title bar */
     var status = { state: 'idle', text: 'Idle · ' + DOCS.length + ' notes' };
@@ -378,23 +363,22 @@
 
     return h('div', { className: cx('app smt-page', empty ? 'is-empty' : 'is-chat') },
       empty
-        ? h('div', { className: 'float-actions' },
-            h('a', { className: 'smt-btn', href: 'mailto:' + EMAIL }, 'Email'),
-            more)
+        ? h('div', { className: 'smt-float-group' },
+            h(S.FloatingButton, { href: 'mailto:' + EMAIL, icon: 'mail' }, 'Email'),
+            moreMenu(h(S.FloatingButton, { icon: 'more', 'aria-label': 'More' })))
         : h('header', { className: 'top' },
             h('div', { className: 'top-side' }, h(S.Button, { icon: 'add', 'aria-label': 'New conversation', onClick: reset })),
             h('div', { className: 'top-id' },
               h(Avatar, { className: 'top-avatar' }),
               h('div', { className: 'top-text' },
                 h('span', { className: 'top-name' }, 'Theodore Cheng'),
-                h('span', { className: 'top-status', role: 'status' },
-                  h('i', { className: 'status-light is-' + status.state, 'aria-hidden': 'true' }), status.text))),
-            h('div', { className: 'top-side top-right' }, more)),
+                h(S.StatusLine, { className: 'top-status', state: status.state }, status.text))),
+            h('div', { className: 'top-side top-right' }, moreMenu(h(S.Button, { icon: 'more', 'aria-label': 'More' })))),
 
       empty
         ? h('main', { className: 'home' },
             h('div', { className: 'hero' },
-              h(NoteMap, { read: [], onOpen: openDoc, hub: h(Avatar, { className: 'hero-avatar' }) }),
+              h(NoteMap, { read: [], onOpen: openDoc, hub: h(Avatar, { size: 'xl', ring: true, className: 'hero-avatar' }) }),
               h('p', { className: 'map-caption' }, 'Each word is a note the agent can read. Tap one to open it.'),
               h('h1', { className: 'hero-name' }, 'Theodore Cheng'),
               h('p', { className: 'hero-lead' }, 'Researcher and designer in Toronto. My agent answers from the notes around it, and shows you which ones it read.')),
@@ -403,7 +387,7 @@
               h('div', null, composer, h(Disclaimer, { onWhy: function () { setSheet({ kind: 'why' }); } })),
               h('section', { className: 'brief', 'aria-label': 'Brief from the agent' },
                 h('div', { className: 'brief-head' },
-                  h(Avatar, { className: 'brief-avatar' }),
+                  h(Avatar, { size: 'sm' }),
                   h('span', null, 'The agent’s brief'),
                   h('span', { className: 'brief-time' }, 'Updated Dec 2026')),
                 BRIEF.map(function (b) {
@@ -415,7 +399,7 @@
                 })),
               h(Photos)))
         : h('main', { className: 'chat' },
-            h('div', { className: 'chat-map' }, h(NoteMap, { compact: true, read: cited, onOpen: openDoc, hub: h(Avatar, { className: 'map-avatar' }) })),
+            h('div', { className: 'chat-map' }, h(NoteMap, { compact: true, read: cited, onOpen: openDoc, hub: h(Avatar, { ring: true, pinging: cited.length > 0, className: 'map-avatar' }) })),
             h('div', { className: 'log', ref: logRef, 'aria-live': 'polite' },
               h('div', { className: 'log-inner' },
                 msgs.map(function (m) {
