@@ -96,6 +96,8 @@
   --float-slate: #7e879e;
   --float-slate-ring: #e9edf0;
   --select-check: #5c89f2;
+  --status-amber: #f0b93a;
+  --status-amber-edge: #b9820a;
   --shadow-group: 0 1px 3px rgba(0,0,0,0.2), 0 0 1px rgba(0,0,0,0.08);
   --shadow-raised: 0 1px 1px rgba(0,0,0,0.17);
   --shadow-emboss: inset 0 1px 0 rgba(255,255,255,0.46), 0 1px 0 rgba(255,255,255,0.45);

@@ -355,3 +355,6 @@ body { margin: 0; font-family: var(--font-sans); color: var(--ink); background: 
   .smt-progress.is-indeterminate .smt-progress-fill { animation-duration: 4s; }
   .smt-progress-fill, .smt-tip { transition: none; }
 }
+
+/* Status line, yellow tone: an amber light for a caution state */
+.smt-status-yellow.is-working .smt-status-light, .smt-status-yellow.is-done .smt-status-light { background: var(--status-amber); box-shadow: 0 0 0 1px var(--status-amber-edge), 0 0 5px rgba(240,185,58,0.6); }

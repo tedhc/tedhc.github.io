@@ -320,7 +320,7 @@
 
   function StatusLine(p) {
     var state = p.state || 'idle';
-    return h('span', { className: cx('smt-status', 'is-' + state, p.className), role: 'status' },
+    return h('span', { className: cx('smt-status', 'is-' + state, p.tone === 'yellow' && 'smt-status-yellow', p.className), role: 'status' },
       h('i', { className: 'smt-status-light', 'aria-hidden': 'true' }),
       h('span', { className: 'smt-status-text' }, p.children));
   }

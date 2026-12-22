@@ -151,22 +151,23 @@
   }
 
   /* Note cloud: the agent is the hub; its notes float around it as words of different weights.
+     c is the note's kind and sets its tint: research = blue, personal = yellow, none = white (work and background).
      Read notes light up and draw a line to the hub. Positions are hand-placed on a 760 x 260 field. */
   var MAP_W = 760, MAP_H = 260, HUB = { x: 380, y: 222 };
   var CLOUD = {
-    focus:    { x: 222, y: 94,  w: 1.00, r: -2 },
-    gulf:     { x: 566, y: 70,  w: 0.94, r: 2 },
+    focus:    { x: 222, y: 94,  w: 1.00, r: -2, c: 'research' },
+    gulf:     { x: 566, y: 70,  w: 0.94, r: 2,  c: 'research' },
     tr:       { x: 626, y: 160, w: 0.80, r: 0 },
     path:     { x: 120, y: 168, w: 0.72, r: 2 },
-    pubs:     { x: 420, y: 134, w: 0.66, r: -2 },
-    priority: { x: 330, y: 20,  w: 0.60, r: 0 },
+    pubs:     { x: 420, y: 134, w: 0.66, r: -2, c: 'research' },
+    priority: { x: 330, y: 20,  w: 0.60, r: 0,  c: 'research' },
     about:    { x: 96,  y: 46,  w: 0.55, r: -3 },
-    photo:    { x: 664, y: 240, w: 0.50, r: 2 },
-    contact:  { x: 86,  y: 240, w: 0.48, r: 0 }
+    photo:    { x: 664, y: 240, w: 0.50, r: 2,  c: 'personal' },
+    contact:  { x: 86,  y: 240, w: 0.48, r: 0,  c: 'personal' }
   };
   var NODES = DOCS.map(function (d, i) {
     var c = CLOUD[d.id];
-    return { id: d.id, title: d.title, x: c.x, y: c.y, w: c.w, r: c.r, i: i };
+    return { id: d.id, title: d.title, x: c.x, y: c.y, w: c.w, r: c.r, c: c.c, i: i };
   });
   /* A hanging-thread curve from a note to the hub: drops below the note, then swings into the agent. */
   function thread(n) {
@@ -200,7 +201,7 @@
         })),
       NODES.map(function (n) {
         var on = read.indexOf(n.id) >= 0;
-        return h('button', { key: n.id, type: 'button', className: cx('word', on && 'is-on'),
+        return h('button', { key: n.id, type: 'button', className: cx('word', n.c && 'is-' + n.c, on && 'is-on'),
           style: { left: (n.x / MAP_W * 100) + '%', top: (n.y / MAP_H * 100) + '%',
             '--w': n.w, '--r': n.r + 'deg', '--d': (5 + (n.i % 4) * 1.3) + 's', '--delay': (-n.i * 0.9) + 's' },
           onMouseEnter: function () { hov[1](n.id); }, onMouseLeave: function () { hov[1](null); },
@@ -242,7 +243,7 @@
     var m = p.msg, body;
     if (m.kind === 'gib') {
       body = m.ready ? [
-        h('p', { key: 'g', className: 'gib' }, m.text),
+        h('div', { key: 'g', className: 'gib' }, h('span', { className: 'gib-label' }, 'Made up'), h('p', null, m.text)),
         h('p', { key: 'n' }, 'That was gibberish, on purpose. There’s no AI behind this box: I only recognise a few topics Theodore wrote answers for, and this wasn’t one of them. Try one of these:'),
         h(Choices, { key: 'c', label: 'Questions I can answer', items: INTENTS.slice(0, 6), onPick: function (it) { p.onAsk(it.ask, it.id); } })
       ] : [h('span', { key: 't', className: 'typing', role: 'img', 'aria-label': 'Typing' }, h('i'), h('i'), h('i'))];
@@ -345,7 +346,7 @@
     var status = { state: 'idle', text: 'Idle · ' + DOCS.length + ' notes' };
     var lastAgent = null;
     for (var k = msgs.length - 1; k >= 0; k--) { if (msgs[k].role === 'agent') { lastAgent = msgs[k]; break; } }
-    if (lastAgent && lastAgent.kind === 'gib') status = lastAgent.ready ? { state: 'done', text: 'Replied in gibberish · not an AI' } : { state: 'working', text: 'Making something up…' };
+    if (lastAgent && lastAgent.kind === 'gib') status = lastAgent.ready ? { state: 'done', tone: 'yellow', text: 'Replied in gibberish · not an AI' } : { state: 'working', tone: 'yellow', text: 'Making something up…' };
     else if (lastAgent && lastAgent.kind === 'miss') status = { state: 'done', text: 'No matching note' };
     else if (lastAgent) {
       if (lastAgent.revealed < lastAgent.steps.length) {
@@ -372,7 +373,7 @@
               h(Avatar, { className: 'top-avatar' }),
               h('div', { className: 'top-text' },
                 h('span', { className: 'top-name' }, 'Theodore Cheng'),
-                h(S.StatusLine, { className: 'top-status', state: status.state }, status.text))),
+                h(S.StatusLine, { className: 'top-status', state: status.state, tone: status.tone }, status.text))),
             h('div', { className: 'top-side top-right' }, moreMenu(h(S.Button, { icon: 'more', 'aria-label': 'More' })))),
 
       empty
